@@ -4,9 +4,9 @@
   --investment-emerald: #4edea3;
   --investment-cyan: #7bd0ff;
   --investment-amber: #ffb95f;
-  max-width: 1480px;
+  max-width: 80rem;
   min-height: calc(100vh - 8rem);
-  padding: 28px clamp(16px, 3vw, 40px) 120px;
+  padding: 0.75rem 1.25rem 120px;
   color: #dde3ed;
   font-family: Manrope, Inter, ui-sans-serif, system-ui, sans-serif;
 }
@@ -14,37 +14,41 @@
 .investmentPage :global(h1), .investmentPage :global(h2), .investmentPage :global(h3) {
   letter-spacing: -.025em;
 }
-.investmentPage :global(h1) { font-size: clamp(27px, 3vw, 36px); font-weight: 700; }
+.investmentPage :global(h1) { font-size: clamp(1.5rem, 2.5vw, 1.875rem); font-weight: 700; line-height: 1.2; }
 .investmentPage :global(.mb-6.flex.min-w-0.flex-col) { border: 0; margin-bottom: 20px; padding-bottom: 0; }
-.investmentPage :global(.mb-6.flex.min-w-0.flex-col p) { color: #91a0af; font-size: 13px; }
+.investmentPage :global(.mb-6.flex.min-w-0.flex-col p) { color: #bbcabf; font-size: 13px; }
 
 .investmentPage :global(.rounded-xl.border), .investmentPage :global(.rounded-2xl.border) {
-  border-color: rgba(137,160,180,.14);
-  background-color: #141d26;
+  border-color: rgba(60,74,66,.75);
+  background-color: #1a2027;
   box-shadow: 0 10px 30px rgba(0,0,0,.13);
 }
 .investmentPage :global(.rounded-xl.border.p-4), .investmentPage :global(.rounded-2xl.border.p-4),
-.investmentPage :global(.rounded-xl.border.p-5), .investmentPage :global(.rounded-2xl.border.p-5) { border-radius: 19px; }
-.investmentPage :global(.text-ink) { color: #e8eff6; }
-.investmentPage :global(.text-ink-muted) { color: #91a0af; }
-.investmentPage :global(.border-line) { border-color: rgba(137,160,180,.15); }
-.investmentPage :global(.bg-surface) { background-color: #141d26; }
-.investmentPage :global(.bg-surface-muted) { background-color: #1a2631; }
+.investmentPage :global(.rounded-xl.border.p-5), .investmentPage :global(.rounded-2xl.border.p-5) { border-radius: 18px; }
+.investmentPage :global(.text-ink) { color: #dde3ed; }
+.investmentPage :global(.text-ink-muted) { color: #bbcabf; }
+.investmentPage :global(.border-line) { border-color: rgba(60,74,66,.75); }
+.investmentPage :global(.bg-surface) { background-color: #1a2027; }
+.investmentPage :global(.bg-surface-muted) { background-color: #252a32; }
 .investmentPage :global(.font-mono) { font-variant-numeric: tabular-nums; }
 .investmentPage :global(.text-2xl.font-semibold) { font-family: Manrope, ui-sans-serif, sans-serif; font-size: clamp(23px, 2.5vw, 32px); letter-spacing: -.04em; }
 
-.investmentPage :global([role=tablist]) { position: sticky; top: 68px; z-index: 20; border-color: rgba(137,160,180,.12); background: rgba(9,15,22,.92); backdrop-filter: blur(18px); }
+.investmentPage :global([role=tablist]) { position: sticky; top: 68px; z-index: 20; border-color: rgba(60,74,66,.55); background: rgba(14,20,27,.92); backdrop-filter: blur(18px); }
 .investmentPage :global([role=tab][aria-selected=true]) { background: linear-gradient(135deg,#10b981,#4edea3); color: #062316; box-shadow: 0 5px 20px rgba(78,222,163,.15); }
-.investmentPage :global(input), .investmentPage :global(select) { min-height: 42px; border-radius: 12px; border-color: rgba(137,160,180,.18); background-color: #101821; color: #e8eff6; }
+.investmentPage :global(input), .investmentPage :global(select) { min-height: 42px; border-radius: 12px; border-color: rgba(60,74,66,.75); background-color: #161c23; color: #dde3ed; }
 .investmentPage :global(button) { transition: transform .16s ease, border-color .16s ease, background-color .16s ease; }
 .investmentPage :global(button:active) { transform: scale(.98); }
 .investmentPage :global(.recharts-cartesian-grid-horizontal line) { stroke: rgba(174,193,208,.09); }
-.investmentPage :global(.recharts-text) { fill: #91a0af; font-family: Manrope, sans-serif; }
+.investmentPage :global(.recharts-text) { fill: #bbcabf; font-family: Manrope, sans-serif; }
 
 @media (max-width: 640px) {
-  .investmentPage { padding: 20px 15px 116px; }
+  .investmentPage { padding: 0.5rem 1.25rem 116px; }
   .investmentPage :global([role=tablist]) { top: 64px; margin-inline: -4px; border-radius: 14px; }
   .investmentPage :global([role=tab]) { padding-inline: 13px; }
   .investmentPage :global(.grid.gap-4.sm\:grid-cols-2.lg\:grid-cols-4) { gap: 10px; }
   .investmentPage :global(.lg\:grid-cols-12) { gap: 12px; }
+}
+
+@media (min-width: 640px) {
+  .investmentPage { padding-left: 2.5rem; padding-right: 2.5rem; }
 }

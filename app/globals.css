@@ -26,23 +26,23 @@
 
 .dark {
   color-scheme: dark;
-  --color-primary: #4c8dff;
-  --color-primary-hover: #71a4ff;
-  --color-primary-foreground: #ffffff;
-  --color-secondary: #84a8e5;
-  --color-accent: #35c4b2;
+  --color-primary: #4edea3;
+  --color-primary-hover: #6ffbbe;
+  --color-primary-foreground: #003824;
+  --color-secondary: #7bd0ff;
+  --color-accent: #4edea3;
   --color-accent-soft: #102c31;
-  --color-background: #090f1c;
-  --color-surface: #101a2a;
-  --color-surface-muted: #152237;
-  --color-text-primary: #f1f5fb;
-  --color-text-secondary: #9baac0;
-  --color-border: #26354b;
-  --color-success: #43d0aa;
-  --color-warning: #f2b45b;
-  --color-danger: #ff7882;
-  --shadow-card: 0 12px 32px rgb(0 0 0 / 20%);
-  --shadow-float: 0 22px 56px rgb(0 0 0 / 42%);
+  --color-background: #0e141b;
+  --color-surface: #1a2027;
+  --color-surface-muted: #252a32;
+  --color-text-primary: #dde3ed;
+  --color-text-secondary: #bbcabf;
+  --color-border: #3c4a42;
+  --color-success: #4edea3;
+  --color-warning: #ffb95f;
+  --color-danger: #ffb4ab;
+  --shadow-card: 0 8px 24px -6px rgb(16 185 129 / 16%);
+  --shadow-float: 0 12px 34px rgb(0 0 0 / 28%);
 }
 
 @theme inline {

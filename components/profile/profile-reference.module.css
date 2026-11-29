@@ -1,23 +1,23 @@
 @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap');
 
 .profilePage {
-  max-width: 1120px;
-  padding: 25px clamp(16px, 3vw, 34px) 112px;
+  max-width: 80rem;
+  padding: 0.75rem 1.25rem 112px;
   color: #dde3ed;
   font-family: Manrope, Inter, ui-sans-serif, system-ui, sans-serif;
 }
 .profilePage :global(h1), .profilePage :global(h2), .profilePage :global(h3) { letter-spacing: -.025em; }
-.profilePage :global(h1) { font-size: clamp(26px, 3vw, 34px); font-weight: 700; }
+.profilePage :global(h1) { font-size: clamp(1.5rem, 2.5vw, 1.875rem); font-weight: 700; line-height: 1.2; }
 .profilePage :global(.mb-6.flex.min-w-0.flex-col) { margin-bottom: 18px; padding-bottom: 0; border: 0; }
-.profilePage :global(.mb-6.flex.min-w-0.flex-col p) { color: #91a0af; font-size: 13px; }
+.profilePage :global(.mb-6.flex.min-w-0.flex-col p) { color: #bbcabf; font-size: 13px; }
 
 .sectionSelector {
   margin: 0 0 22px;
   max-width: 100%;
   padding: 10px 14px;
-  border: 1px solid rgba(137,160,180,.14);
+  border: 1px solid rgba(60,74,66,.75);
   border-radius: 15px;
-  background: #141d26;
+  background: #1a2027;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.02);
 }
 .sectionSelector :global(select) {
@@ -25,7 +25,7 @@
   width: 100%;
   border-radius: 11px;
   border-color: rgba(78,222,163,.2);
-  background: #1a2631;
+  background: #252a32;
   color: #4edea3;
   font: 600 13px Manrope, sans-serif;
 }
@@ -48,32 +48,36 @@
 .groupTitle h2 { margin: 0; color: #bbcabf; font: 700 11px Manrope, sans-serif; letter-spacing: .11em; text-transform: uppercase; }
 
 .profilePage :global(.rounded-xl.border), .profilePage :global(.rounded-2xl.border) {
-  border-color: rgba(137,160,180,.14);
-  background-color: #141d26;
+  border-color: rgba(60,74,66,.75);
+  background-color: #1a2027;
   box-shadow: 0 10px 30px rgba(0,0,0,.13);
 }
 .profilePage :global(.rounded-xl.border.p-4), .profilePage :global(.rounded-2xl.border.p-4),
 .profilePage :global(.rounded-xl.border.p-5), .profilePage :global(.rounded-2xl.border.p-5) { border-radius: 18px; }
-.profilePage :global(.text-ink) { color: #e8eff6; }
-.profilePage :global(.text-ink-muted) { color: #91a0af; }
-.profilePage :global(.border-line) { border-color: rgba(137,160,180,.14); }
-.profilePage :global(.bg-surface) { background-color: #141d26; }
-.profilePage :global(.bg-surface-muted) { background-color: #1a2631; }
+.profilePage :global(.text-ink) { color: #dde3ed; }
+.profilePage :global(.text-ink-muted) { color: #bbcabf; }
+.profilePage :global(.border-line) { border-color: rgba(60,74,66,.75); }
+.profilePage :global(.bg-surface) { background-color: #1a2027; }
+.profilePage :global(.bg-surface-muted) { background-color: #252a32; }
 .profilePage :global(input:not([type=checkbox]):not([type=radio])), .profilePage :global(select), .profilePage :global(textarea) {
   min-height: 42px;
   border-radius: 11px;
-  border-color: rgba(137,160,180,.18);
+  border-color: rgba(60,74,66,.75);
   background-color: #101821;
-  color: #e8eff6;
+  color: #dde3ed;
 }
 .profilePage :global(button) { transition: transform .16s ease, border-color .16s ease, background-color .16s ease; }
 .profilePage :global(button:active) { transform: scale(.985); }
-.profilePage :global(section > div:first-child h2) { color: #e8eff6; }
-.profilePage :global(.divide-y > :not([hidden]) ~ :not([hidden])) { border-color: rgba(137,160,180,.1); }
+.profilePage :global(section > div:first-child h2) { color: #dde3ed; }
+.profilePage :global(.divide-y > :not([hidden]) ~ :not([hidden])) { border-color: rgba(60,74,66,.45); }
 
 @media (max-width: 640px) {
-  .profilePage { padding: 18px 14px 108px; }
+  .profilePage { padding: 0.5rem 1.25rem 108px; }
   .profilePage :global(.mb-6.flex.min-w-0.flex-col) { gap: 12px; }
   .profilePage :global(.mb-6.flex.min-w-0.flex-col > div:last-child) { width: 100%; }
   .profilePage :global(.grid.grid-cols-2.gap-2.sm\:grid-cols-4) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+
+@media (min-width: 640px) {
+  .profilePage { padding-left: 2.5rem; padding-right: 2.5rem; }
 }

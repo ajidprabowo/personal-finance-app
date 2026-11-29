@@ -3,7 +3,7 @@
 import React, { useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Landmark, Settings } from 'lucide-react';
+import { Landmark } from 'lucide-react';
 import { PrivacyModeToggle } from '@/components/layout/privacy-mode-toggle';
 import { ProfileAvatar } from '@/components/ui/profile-avatar';
 import { useBootstrap } from '@/hooks/use-bootstrap';
@@ -69,7 +69,6 @@ export function AppHeader() {
     () => false
   );
   const isProfileActive = pathname === '/profile';
-  const isReferencePage = pathname === '/transactions' || pathname === '/analytics' || pathname === '/budget' || pathname === '/investments' || pathname === '/profile';
 
   const greetingText = useMemo(() => {
     if (!isClient) return '\u00A0';
@@ -84,49 +83,36 @@ export function AppHeader() {
   }, [isClient, preferences?.language, preferences?.timezone]);
 
   return (
-    <header className={cn('sticky top-0 z-40 border-b border-line/80 bg-surface/90 shadow-sm backdrop-blur-xl supports-[backdrop-filter]:bg-surface/80', isReferencePage && 'border-white/5 bg-[#090f16]/85 shadow-[0_4px_20px_rgba(0,0,0,0.35)] pt-[env(safe-area-inset-top)] supports-[backdrop-filter]:bg-[#090f16]/85')}>
-      <div className={cn('mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2.5 px-3 py-2 sm:min-h-16 sm:gap-4 sm:px-6 lg:px-8', isReferencePage && 'min-h-16 max-w-none gap-2.5 px-5 py-0 sm:min-h-16 sm:px-5 lg:px-5')}>
+    <header className="sticky top-0 z-40 border-b border-line/80 bg-surface/90 shadow-sm backdrop-blur-xl supports-[backdrop-filter]:bg-surface/80 pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2.5 px-3 py-2 sm:min-h-16 sm:gap-4 sm:px-6 lg:px-8">
         {/* Left: Configurable application name + minimal mark */}
         <Link
           href="/dashboard"
-          className={cn('flex min-w-0 items-center gap-2 rounded-xl py-1 pr-1 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary sm:gap-2.5 sm:pr-2', isReferencePage && 'gap-2.5 pr-0 sm:pr-0')}
+          className="flex min-w-0 items-center gap-2 rounded-xl py-1 pr-1 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary sm:gap-2.5 sm:pr-2"
         >
-          <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-primary to-brand-accent text-brand-primary-foreground shadow-sm', isReferencePage && 'border border-white/10 bg-gradient-to-tr from-[#252a32] to-[#1a2027] text-[#4edea3] shadow-[0_0_14px_rgba(78,222,163,0.2)]')}>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-primary to-brand-accent text-brand-primary-foreground shadow-sm">
             <Landmark className="h-[18px] w-[18px]" strokeWidth={2.1} aria-hidden="true" />
           </div>
-          <span className={cn('max-w-[min(45vw,15rem)] truncate font-display text-[13px] font-semibold tracking-tight text-ink sm:max-w-none sm:text-base', isReferencePage && 'max-w-[min(70vw,22rem)] text-[17px] font-bold text-[#dde3ed] sm:text-[17px]')}>
+          <span className="max-w-[min(45vw,15rem)] truncate font-display text-[13px] font-semibold tracking-tight text-ink sm:max-w-none sm:text-base">
             {APP_CONFIG.appName}
           </span>
         </Link>
 
         {/* Right: Greeting, subtle date, and Profile & Settings trigger */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <div className={cn('hidden text-right sm:block', isReferencePage && 'sm:hidden')}>
+          <div className="hidden text-right sm:block">
             <p className="text-xs font-medium text-ink">{greetingText}</p>
             <p className="font-mono text-[11px] text-ink-muted tabular-nums">{currentDateText}</p>
           </div>
 
-          <PrivacyModeToggle reference={isReferencePage} />
-
-          {pathname === '/investments' ? (
-            <Link
-              href="/profile"
-              aria-label="Settings"
-              title="Settings"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/5 bg-[#1a2027]/60 text-[#bbcabf] transition-colors hover:bg-[#1a2027] hover:text-[#4edea3]"
-            >
-              <Settings className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          ) : null}
+          <PrivacyModeToggle />
 
           <Link
             href="/profile"
             aria-label={t('nav.openProfile')}
             className={cn(
               'flex min-h-11 shrink-0 items-center gap-2 rounded-full border p-1 pr-2.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/70 sm:gap-2.5 sm:pr-3',
-              isReferencePage
-                ? 'ml-1 h-9 min-h-9 w-9 justify-center overflow-hidden rounded-xl border-white/10 bg-gradient-to-tr from-surface-muted/90 to-[#252a32] p-0 text-[#4edea3] shadow-sm'
-                : isProfileActive
+              isProfileActive
                   ? 'border-brand-accent bg-brand-accent-soft text-ink'
                   : 'border-line bg-surface-muted/70 text-ink hover:bg-surface-muted'
             )}
@@ -136,7 +122,7 @@ export function AppHeader() {
               avatarUrl={preferences?.profileAvatar}
               size="sm"
             />
-            <span className={cn('hidden whitespace-nowrap text-xs font-medium sm:inline', isReferencePage && 'sm:hidden')}>
+            <span className="hidden whitespace-nowrap text-xs font-medium sm:inline">
               {preferences?.profileName?.trim() || t('nav.profile')}
             </span>
           </Link>
