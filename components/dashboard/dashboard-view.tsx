@@ -167,7 +167,7 @@ export function DashboardView() {
     () => true,
     () => false
   );
-  const { preferences } = useBootstrap();
+  const { preferences, privacyModeEnabled } = useBootstrap();
   const { language, t } = useI18n();
   const { notifyError } = useNotifications();
 
@@ -334,13 +334,20 @@ export function DashboardView() {
 
   return (
     <AppLayout>
-      <PageContainer maxWidth="wide">
+      <PageContainer maxWidth="wide" className="relative isolate">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-0 -z-10 h-72 w-[min(720px,100vw)] -translate-x-1/2 rounded-full bg-gradient-to-br from-brand-accent/10 via-brand-primary/5 to-transparent blur-3xl"
+        />
         {/* ================================================================
             1. DASHBOARD HEADER
         ================================================================ */}
         <div className="mb-7 flex flex-col justify-between gap-5 border-b border-line/80 pb-6 xl:flex-row xl:items-end">
           <div className="min-w-0">
-            <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-accent">Personal Finance</p>
+            <p className="mb-1 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-accent">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-accent shadow-[0_0_10px_var(--color-accent)]" aria-hidden="true" />
+              Point-in-Time Balances
+            </p>
             <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{greetingTitle}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-muted">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/70 px-2.5 py-1 tabular-nums">
@@ -494,13 +501,13 @@ export function DashboardView() {
               </div>
 
               {/* Row 1: Point-in-Time Asset Metrics */}
-              <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {/* Primary Highlighted Card: Net Worth */}
                 <Card
                   padding="md"
-                  className="relative isolate overflow-hidden border-brand-primary/40 bg-gradient-to-br from-brand-primary/15 via-surface to-brand-accent/5 shadow-[var(--shadow-float)]"
+                  className="relative isolate overflow-hidden border-brand-accent/35 bg-gradient-to-b from-surface-muted via-surface to-surface-muted/60 shadow-[0_16px_40px_-18px_rgba(53,196,178,0.38)] xl:col-span-2"
                 >
-                  <div className="pointer-events-none absolute -right-12 -top-16 -z-10 h-44 w-44 rounded-full bg-brand-primary/15 blur-3xl" aria-hidden="true" />
+                  <div className="pointer-events-none absolute -right-12 -top-16 -z-10 h-48 w-48 rounded-full bg-brand-accent/15 blur-3xl" aria-hidden="true" />
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <p className="text-xs font-medium text-ink-muted">
@@ -513,11 +520,11 @@ export function DashboardView() {
                         <Info className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </div>
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-brand-primary dark:text-brand-secondary">
+                    <span className="rounded-full border border-brand-accent/20 bg-brand-accent/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-brand-accent">
                       Point-in-Time
                     </span>
                   </div>
-                  <p className="mt-3 break-words text-2xl font-semibold tracking-tight tabular-nums text-brand-primary dark:text-brand-secondary sm:text-3xl">
+                  <p className="mt-3 break-words text-3xl font-bold tracking-tight tabular-nums text-ink sm:text-4xl">
                     {formatCurrency(
                       snapshot.metrics.netWorth,
                       snapshot.baseCurrency,
@@ -530,7 +537,7 @@ export function DashboardView() {
                 </Card>
 
                 {/* Available Cash */}
-                <Card padding="md">
+                <Card padding="md" className="border-brand-secondary/20 bg-gradient-to-br from-brand-secondary/5 to-transparent">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <p className="text-xs font-medium text-ink-muted">
@@ -589,7 +596,7 @@ export function DashboardView() {
                 </Card>
 
                 {/* Investment Value */}
-                <Card padding="md">
+                <Card padding="md" className="border-status-warning/20 bg-gradient-to-br from-status-warning/5 to-transparent">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <p className="text-xs font-medium text-ink-muted">
@@ -625,7 +632,7 @@ export function DashboardView() {
 
               {/* Row 2: Period-Based Cash Flow Metrics */}
               <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <Card padding="md">
+                <Card padding="md" className="border-status-success/20 bg-gradient-to-br from-status-success/5 to-transparent">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-xs font-medium text-ink-muted">
                       Total Income ({snapshot.baseCurrency})
@@ -647,7 +654,7 @@ export function DashboardView() {
                   />
                 </Card>
 
-                <Card padding="md">
+                <Card padding="md" className="border-status-danger/20 bg-gradient-to-br from-status-danger/5 to-transparent">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-xs font-medium text-ink-muted">
                       Total Expenses ({snapshot.baseCurrency})
@@ -670,7 +677,7 @@ export function DashboardView() {
                   />
                 </Card>
 
-                <Card padding="md">
+                <Card padding="md" className="border-brand-accent/20 bg-gradient-to-br from-brand-accent/5 to-transparent">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-xs font-medium text-ink-muted">
                       Net Cash Flow / Savings ({snapshot.baseCurrency})
@@ -760,6 +767,7 @@ export function DashboardView() {
                   currency={snapshot.baseCurrency}
                   numberFormat={numberFormat}
                   dateFormat={dateFormat}
+                  privacyModeEnabled={privacyModeEnabled}
                 />
               </Card>
 
@@ -786,6 +794,7 @@ export function DashboardView() {
                   points={snapshot.incomeVsExpenses.points}
                   currency={snapshot.baseCurrency}
                   numberFormat={numberFormat}
+                  privacyModeEnabled={privacyModeEnabled}
                 />
               </Card>
             </div>
@@ -843,6 +852,7 @@ export function DashboardView() {
                       ? 'Add balances or holdings to view your Total Financial Asset allocation.'
                       : 'Add valued investment holdings in Stage 4 to view your asset-class allocation.'
                   }
+                  privacyModeEnabled={privacyModeEnabled}
                 />
               </Card>
 
@@ -877,6 +887,7 @@ export function DashboardView() {
                   currency={snapshot.baseCurrency}
                   numberFormat={numberFormat}
                   onSelectCategory={handleDrillDownExpenseCategory}
+                  privacyModeEnabled={privacyModeEnabled}
                 />
               </Card>
             </div>

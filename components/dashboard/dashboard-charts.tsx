@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { EyeOff } from 'lucide-react';
 import {
   Area,
   AreaChart,
@@ -43,6 +44,20 @@ const ALLOCATION_COLORS = [
 
 export type NetWorthSeriesKey = 'netWorth' | 'availableCash' | 'investmentValue';
 
+function PrivacyChartPlaceholder() {
+  return (
+    <div className="flex h-60 w-full items-center justify-center rounded-xl border border-dashed border-line bg-surface-muted/40 px-5 text-center sm:h-64">
+      <div>
+        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-brand-accent/20 bg-brand-accent/10 text-brand-accent">
+          <EyeOff className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <p className="mt-3 text-xs font-semibold text-ink">Chart values are hidden</p>
+        <p className="mt-1 text-[11px] text-ink-muted">Turn off Privacy Mode to view this visualization.</p>
+      </div>
+    </div>
+  );
+}
+
 const SERIES_META: Record<
   NetWorthSeriesKey,
   { label: string; stroke: string; fill: string }
@@ -60,6 +75,7 @@ export function NetWorthTrendChart({
   currency,
   numberFormat,
   dateFormat,
+  privacyModeEnabled = false,
 }: {
   points: NetWorthTrendPoint[];
   hasSufficientData: boolean;
@@ -68,6 +84,7 @@ export function NetWorthTrendChart({
   currency: string;
   numberFormat: NumberFormatPreference;
   dateFormat: DateFormatPreference;
+  privacyModeEnabled?: boolean;
 }) {
   if (!hasSufficientData || points.length < 2) {
     return (
@@ -77,6 +94,8 @@ export function NetWorthTrendChart({
       </div>
     );
   }
+
+  if (privacyModeEnabled) return <PrivacyChartPlaceholder />;
 
   const meta = SERIES_META[seriesKey];
 
@@ -146,10 +165,12 @@ export function IncomeVsExpenseChart({
   points,
   currency,
   numberFormat,
+  privacyModeEnabled = false,
 }: {
   points: IncomeVsExpensePoint[];
   currency: string;
   numberFormat: NumberFormatPreference;
+  privacyModeEnabled?: boolean;
 }) {
   if (points.length === 0) {
     return (
@@ -159,6 +180,8 @@ export function IncomeVsExpenseChart({
       </div>
     );
   }
+
+  if (privacyModeEnabled) return <PrivacyChartPlaceholder />;
 
   return (
     <div className="h-60 w-full min-w-0 sm:h-64">
@@ -216,11 +239,13 @@ export function AssetAllocationBreakdownChart({
   currency,
   numberFormat,
   emptyMessage,
+  privacyModeEnabled = false,
 }: {
   items: DashboardAssetAllocationItem[];
   currency: string;
   numberFormat: NumberFormatPreference;
   emptyMessage: string;
+  privacyModeEnabled?: boolean;
 }) {
   if (items.length === 0) {
     return (
@@ -229,6 +254,8 @@ export function AssetAllocationBreakdownChart({
       </div>
     );
   }
+
+  if (privacyModeEnabled) return <PrivacyChartPlaceholder />;
 
   return (
     <div className="grid min-w-0 gap-4 sm:gap-5 lg:grid-cols-12 lg:items-center">
@@ -301,11 +328,13 @@ export function ExpenseBreakdownChart({
   currency,
   numberFormat,
   onSelectCategory,
+  privacyModeEnabled = false,
 }: {
   items: ExpenseBreakdownItem[];
   currency: string;
   numberFormat: NumberFormatPreference;
   onSelectCategory?: (categoryId: string) => void;
+  privacyModeEnabled?: boolean;
 }) {
   if (items.length === 0) {
     return (
@@ -314,6 +343,8 @@ export function ExpenseBreakdownChart({
       </div>
     );
   }
+
+  if (privacyModeEnabled) return <PrivacyChartPlaceholder />;
 
   const topForChart = items.slice(0, 7);
 
