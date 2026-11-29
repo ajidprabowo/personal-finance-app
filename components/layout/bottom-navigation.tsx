@@ -9,13 +9,14 @@ import {
   LayoutDashboard,
   TrendingUp,
   Wallet,
+  type LucideIcon,
 } from 'lucide-react';
 import { useI18n } from '@/hooks/use-i18n';
 import { APP_CONFIG } from '@/lib/config';
 import type { I18nKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
-const NAV_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+const NAV_ICONS: Record<string, LucideIcon> = {
   transaction: ArrowLeftRight,
   investment: TrendingUp,
   dashboard: LayoutDashboard,
