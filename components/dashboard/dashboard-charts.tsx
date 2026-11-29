@@ -32,13 +32,13 @@ import type {
 import type { DateFormatPreference, NumberFormatPreference } from '@/types/entities';
 
 const ALLOCATION_COLORS = [
-  '#0f2942',
-  '#0d9488',
-  '#4a6fa5',
-  '#d97706',
-  '#2563eb',
-  '#16a34a',
-  '#7c3aed',
+  'var(--color-primary)',
+  'var(--color-accent)',
+  'var(--color-secondary)',
+  'var(--color-warning)',
+  'var(--color-success)',
+  '#a78bfa',
+  '#f472b6',
 ];
 
 export type NetWorthSeriesKey = 'netWorth' | 'availableCash' | 'investmentValue';
@@ -47,9 +47,9 @@ const SERIES_META: Record<
   NetWorthSeriesKey,
   { label: string; stroke: string; fill: string }
 > = {
-  netWorth: { label: 'Net Worth', stroke: '#0f2942', fill: '#0f2942' },
-  availableCash: { label: 'Available Cash', stroke: '#0d9488', fill: '#0d9488' },
-  investmentValue: { label: 'Investments', stroke: '#4a6fa5', fill: '#4a6fa5' },
+  netWorth: { label: 'Net Worth', stroke: 'var(--color-primary)', fill: 'var(--color-primary)' },
+  availableCash: { label: 'Available Cash', stroke: 'var(--color-accent)', fill: 'var(--color-accent)' },
+  investmentValue: { label: 'Investments', stroke: 'var(--color-secondary)', fill: 'var(--color-secondary)' },
 };
 
 export function NetWorthTrendChart({
@@ -81,22 +81,25 @@ export function NetWorthTrendChart({
   const meta = SERIES_META[seriesKey];
 
   return (
-    <div className="h-64 w-full">
+    <div className="h-60 w-full min-w-0 sm:h-64">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={points} margin={{ top: 10, right: 16, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}
+            tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}
             axisLine={false}
             tickLine={false}
+            tickMargin={8}
+            minTickGap={18}
+            interval="preserveStartEnd"
           />
           <YAxis
             tickFormatter={(v: number) => formatCompactFinancialAxis(v, numberFormat)}
             tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}
             axisLine={false}
             tickLine={false}
-            width={64}
+            width={58}
           />
           <Tooltip
             content={({ active, payload }) => {
@@ -158,22 +161,25 @@ export function IncomeVsExpenseChart({
   }
 
   return (
-    <div className="h-64 w-full">
+    <div className="h-60 w-full min-w-0 sm:h-64">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={points} margin={{ top: 10, right: 16, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           <XAxis
             dataKey="label"
-            tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}
+            tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}
             axisLine={false}
             tickLine={false}
+            tickMargin={8}
+            minTickGap={18}
+            interval="preserveStartEnd"
           />
           <YAxis
             tickFormatter={(v: number) => formatCompactFinancialAxis(v, numberFormat)}
             tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}
             axisLine={false}
             tickLine={false}
-            width={64}
+            width={58}
           />
           <Tooltip
             content={({ active, payload }) => {
@@ -197,8 +203,8 @@ export function IncomeVsExpenseChart({
               );
             }}
           />
-          <Bar dataKey="income" name="Income" fill="#16a34a" radius={[4, 4, 0, 0]} maxBarSize={28} />
-          <Bar dataKey="expenses" name="Expenses" fill="#dc2626" radius={[4, 4, 0, 0]} maxBarSize={28} />
+          <Bar dataKey="income" name="Income" fill="var(--color-success)" radius={[5, 5, 0, 0]} maxBarSize={28} />
+          <Bar dataKey="expenses" name="Expenses" fill="var(--color-danger)" radius={[5, 5, 0, 0]} maxBarSize={28} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -225,7 +231,7 @@ export function AssetAllocationBreakdownChart({
   }
 
   return (
-    <div className="grid gap-5 lg:grid-cols-12 lg:items-center">
+    <div className="grid min-w-0 gap-4 sm:gap-5 lg:grid-cols-12 lg:items-center">
       <div className="h-56 w-full lg:col-span-5">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -235,8 +241,8 @@ export function AssetAllocationBreakdownChart({
               nameKey="name"
               cx="50%"
               cy="50%"
-              innerRadius={50}
-              outerRadius={80}
+              innerRadius={48}
+              outerRadius={76}
               paddingAngle={2}
             >
               {items.map((entry, idx) => (
@@ -250,7 +256,7 @@ export function AssetAllocationBreakdownChart({
               contentStyle={{
                 backgroundColor: 'var(--color-surface)',
                 borderColor: 'var(--color-border)',
-                borderRadius: '0.5rem',
+                borderRadius: '0.875rem',
                 fontSize: '12px',
                 color: 'var(--color-text-primary)',
               }}
@@ -312,8 +318,8 @@ export function ExpenseBreakdownChart({
   const topForChart = items.slice(0, 7);
 
   return (
-    <div className="space-y-4">
-      <div className="h-52 w-full">
+    <div className="min-w-0 space-y-4">
+      <div className="h-52 w-full min-w-0">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
             data={topForChart}
@@ -331,8 +337,8 @@ export function ExpenseBreakdownChart({
             <YAxis
               type="category"
               dataKey="categoryName"
-              width={110}
-              tick={{ fontSize: 11, fill: 'var(--color-text-primary)' }}
+              width={94}
+              tick={{ fontSize: 10, fill: 'var(--color-text-primary)' }}
               axisLine={false}
               tickLine={false}
             />
@@ -343,12 +349,12 @@ export function ExpenseBreakdownChart({
               contentStyle={{
                 backgroundColor: 'var(--color-surface)',
                 borderColor: 'var(--color-border)',
-                borderRadius: '0.5rem',
+                borderRadius: '0.875rem',
                 fontSize: '12px',
                 color: 'var(--color-text-primary)',
               }}
             />
-            <Bar dataKey="amount" name="Expenses" fill="#0f2942" radius={[0, 4, 4, 0]} maxBarSize={20} />
+            <Bar dataKey="amount" name="Expenses" fill="var(--color-primary)" radius={[0, 5, 5, 0]} maxBarSize={20} />
           </BarChart>
         </ResponsiveContainer>
       </div>

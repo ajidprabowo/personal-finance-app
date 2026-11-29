@@ -338,30 +338,31 @@ export function DashboardView() {
         {/* ================================================================
             1. DASHBOARD HEADER
         ================================================================ */}
-        <div className="mb-6 flex flex-col justify-between gap-4 border-b border-line pb-5 lg:flex-row lg:items-end">
+        <div className="mb-7 flex flex-col justify-between gap-5 border-b border-line/80 pb-6 xl:flex-row xl:items-end">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink">{greetingTitle}</h1>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
-              <span className="inline-flex items-center gap-1.5 tabular-nums">
-                <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+            <p className="mb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-accent">Personal Finance</p>
+            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{greetingTitle}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-muted">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/70 px-2.5 py-1 tabular-nums">
+                <Calendar className="h-3.5 w-3.5 text-brand-accent" aria-hidden="true" />
                 {formatDisplayDate(snapshot?.today ?? undefined, dateFormat)}
               </span>
-              <span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/70 px-2.5 py-1">
                 Base Currency:{' '}
                 <strong className="font-mono font-semibold text-ink">
                   {snapshot?.baseCurrency ?? baseCurrency}
                 </strong>
               </span>
               {snapshot ? (
-                <span className="tabular-nums">
+                <span className="inline-flex items-center rounded-full border border-line bg-surface/70 px-2.5 py-1 tabular-nums">
                   Last Updated: {formatTimestamp(snapshot.generatedAt, timezone)}
                 </span>
               ) : null}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="flex flex-wrap items-end gap-2">
+          <div className="flex w-full flex-col items-stretch gap-2 rounded-2xl border border-line bg-surface/75 p-3 shadow-[var(--shadow-card)] sm:flex-row sm:flex-wrap sm:items-end xl:w-auto">
+            <div className="flex min-w-0 flex-wrap items-end gap-2">
               <DateRangeFilter value={periodPreset} startDate={customStart} endDate={customEnd}
                 onPresetChange={setPeriodPreset}
                 onPresetSelect={() => { setTrendIntervalOverride(null); setCashflowIntervalOverride(null); setExpenseCategoryFilter('all'); }}
@@ -372,6 +373,7 @@ export function DashboardView() {
             <Button
               variant="outline"
               size="md"
+              className="w-full sm:w-auto"
               onClick={triggerManualRefresh}
               aria-label="Refresh dashboard data"
             >
@@ -386,7 +388,7 @@ export function DashboardView() {
 
         {/* Loading Skeleton */}
         {loading && !snapshot ? (
-          <div className="space-y-6">
+          <div className="min-w-0 space-y-8">
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, idx) => (
                 <Card key={idx} padding="md">
@@ -467,8 +469,16 @@ export function DashboardView() {
             {/* ================================================================
                 2. KEY FINANCIAL METRICS (POINT-IN-TIME VS PERIOD)
             ================================================================ */}
-            <section aria-label="Key Financial Metrics" className="space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+            <section aria-label="Key Financial Metrics" className="min-w-0 space-y-4">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-accent">Overview</p>
+                  <h2 className="mt-0.5 text-lg font-semibold tracking-tight text-ink">Financial overview</h2>
+                </div>
+                <p className="text-xs text-ink-muted">Current balances and selected-period performance</p>
+              </div>
+              <div className="flex items-start gap-3 rounded-xl border border-line/80 bg-surface-muted/40 px-4 py-3 text-xs leading-relaxed text-ink-muted">
+                <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-brand-accent shadow-[0_0_12px_var(--color-accent)]" aria-hidden="true" />
                 <span>
                   <strong className="text-ink">Point-in-Time Balances</strong> reflect current
                   totals; <strong className="text-ink">Cash Flow Metrics</strong> reflect the
@@ -484,12 +494,13 @@ export function DashboardView() {
               </div>
 
               {/* Row 1: Point-in-Time Asset Metrics */}
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {/* Primary Highlighted Card: Net Worth */}
                 <Card
                   padding="md"
-                  className="border-brand-primary/30 bg-surface"
+                  className="relative isolate overflow-hidden border-brand-primary/40 bg-gradient-to-br from-brand-primary/15 via-surface to-brand-accent/5 shadow-[var(--shadow-float)]"
                 >
+                  <div className="pointer-events-none absolute -right-12 -top-16 -z-10 h-44 w-44 rounded-full bg-brand-primary/15 blur-3xl" aria-hidden="true" />
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <p className="text-xs font-medium text-ink-muted">
@@ -506,7 +517,7 @@ export function DashboardView() {
                       Point-in-Time
                     </span>
                   </div>
-                  <p className="mt-2 text-2xl font-semibold tracking-tight tabular-nums text-brand-primary dark:text-brand-secondary">
+                  <p className="mt-3 break-words text-2xl font-semibold tracking-tight tabular-nums text-brand-primary dark:text-brand-secondary sm:text-3xl">
                     {formatCurrency(
                       snapshot.metrics.netWorth,
                       snapshot.baseCurrency,
@@ -613,7 +624,7 @@ export function DashboardView() {
               </div>
 
               {/* Row 2: Period-Based Cash Flow Metrics */}
-              <div className="grid gap-4 md:grid-cols-3">
+              <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <Card padding="md">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-xs font-medium text-ink-muted">
@@ -700,10 +711,10 @@ export function DashboardView() {
                 3 & 4. NET WORTH TREND + INCOME VS EXPENSES CHARTS
             ================================================================ */}
             <div className="grid gap-6 lg:grid-cols-12">
-              <Card padding="md" className="lg:col-span-6">
+              <Card padding="md" className="min-w-0 overflow-hidden lg:col-span-6">
                 <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
-                    <h2 className="text-sm font-semibold text-ink">Net Worth Trend</h2>
+                      <h2 className="text-sm font-semibold text-ink">Net Worth Trend</h2>
                     <p className="text-[11px] text-ink-muted">
                       Snapshots: {snapshot.netWorthTrend.snapshotPointCount} · Reconstructed:{' '}
                       {snapshot.netWorthTrend.reconstructedPointCount}
@@ -722,7 +733,7 @@ export function DashboardView() {
                         type="button"
                         onClick={() => setTrendSeriesKey(btn.id)}
                         className={cn(
-                          'rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                          'min-h-9 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition-colors',
                           trendSeriesKey === btn.id
                             ? 'border-brand-primary bg-brand-primary text-brand-primary-foreground'
                             : 'border-line bg-surface text-ink-muted hover:bg-surface-muted'
@@ -731,7 +742,7 @@ export function DashboardView() {
                         {btn.label}
                       </button>
                     ))}
-                    <div className="w-24">
+                    <div className="w-28">
                       <Select
                         aria-label="Net worth trend interval"
                         value={trendIntervalOverride ?? snapshot.netWorthTrend.interval}
@@ -752,7 +763,7 @@ export function DashboardView() {
                 />
               </Card>
 
-              <Card padding="md" className="lg:col-span-6">
+              <Card padding="md" className="min-w-0 overflow-hidden lg:col-span-6">
                 <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
                     <h2 className="text-sm font-semibold text-ink">Income vs Expenses</h2>
@@ -783,7 +794,7 @@ export function DashboardView() {
                 5 & 6. ASSET ALLOCATION + EXPENSE BREAKDOWN
             ================================================================ */}
             <div className="grid gap-6 lg:grid-cols-12">
-              <Card padding="md" className="lg:col-span-6">
+              <Card padding="md" className="min-w-0 overflow-hidden lg:col-span-6">
                 <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
                     <h2 className="text-sm font-semibold text-ink">Asset Allocation</h2>
@@ -796,7 +807,7 @@ export function DashboardView() {
                       type="button"
                       onClick={() => setAllocationView('total_assets')}
                       className={cn(
-                        'rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                        'min-h-9 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition-colors',
                         allocationView === 'total_assets'
                           ? 'border-brand-primary bg-brand-primary text-brand-primary-foreground'
                           : 'border-line bg-surface text-ink-muted hover:bg-surface-muted'
@@ -808,7 +819,7 @@ export function DashboardView() {
                       type="button"
                       onClick={() => setAllocationView('investment_portfolio')}
                       className={cn(
-                        'rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                        'min-h-9 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition-colors',
                         allocationView === 'investment_portfolio'
                           ? 'border-brand-primary bg-brand-primary text-brand-primary-foreground'
                           : 'border-line bg-surface text-ink-muted hover:bg-surface-muted'
@@ -835,7 +846,7 @@ export function DashboardView() {
                 />
               </Card>
 
-              <Card padding="md" className="lg:col-span-6">
+              <Card padding="md" className="min-w-0 overflow-hidden lg:col-span-6">
                 <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
                     <h2 className="text-sm font-semibold text-ink">Expense Breakdown</h2>
@@ -844,7 +855,7 @@ export function DashboardView() {
                     </p>
                   </div>
                   {snapshot.expenseBreakdown.items.length > 0 ? (
-                    <div className="w-44">
+                    <div className="w-full sm:w-52">
                       <Select
                         aria-label="Filter expense breakdown category"
                         value={expenseCategoryFilter}
@@ -875,8 +886,8 @@ export function DashboardView() {
             ================================================================ */}
             <div className="grid gap-6 lg:grid-cols-12">
               {/* Investment Overview */}
-              <Card padding="md" className="lg:col-span-6">
-                <div className="mb-4 flex items-center justify-between gap-3">
+              <Card padding="md" className="min-w-0 overflow-hidden lg:col-span-6">
+                <div className="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
                     <h2 className="text-sm font-semibold text-ink">Investment Overview</h2>
                     <p className="text-[11px] text-ink-muted">
@@ -893,7 +904,7 @@ export function DashboardView() {
 
                 {investmentDisplayMetrics ? (
                   <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                       <div className="rounded-lg border border-line bg-surface-muted/40 p-3">
                         <p className="text-[11px] text-ink-muted">Total Value</p>
                         <p className="mt-1 text-sm font-semibold tabular-nums text-ink">
@@ -986,10 +997,12 @@ export function DashboardView() {
                                     <p className="text-[11px] text-ink-muted">
                                       {h.platformName} ·{' '}
                                       <span className="font-mono tabular-nums">
-                                        {formatNumericValue(
-                                          h.quantity,
-                                          h.quantity % 1 === 0 ? 0 : 4,
-                                          numberFormat
+                                        {formatPrivacySensitiveText(
+                                          formatNumericValue(
+                                            h.quantity,
+                                            h.quantity % 1 === 0 ? 0 : 4,
+                                            numberFormat
+                                          )
                                         )}
                                       </span>
                                     </p>
@@ -1040,8 +1053,8 @@ export function DashboardView() {
               </Card>
 
               {/* Account Balances Grouped by Type */}
-              <Card padding="md" className="lg:col-span-6">
-                <div className="mb-4 flex items-center justify-between gap-3">
+              <Card padding="md" className="min-w-0 overflow-hidden lg:col-span-6">
+                <div className="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
                     <h2 className="text-sm font-semibold text-ink">Account Balances</h2>
                     <p className="text-[11px] text-ink-muted">
@@ -1067,7 +1080,7 @@ export function DashboardView() {
                       .filter((group) => group.items.length > 0)
                       .map((group) => (
                         <div key={group.groupKey}>
-                          <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
                             <span>{group.groupLabel}</span>
                             <span className="font-mono tabular-nums">
                               {Object.entries(group.totalsByCurrency)
@@ -1118,7 +1131,7 @@ export function DashboardView() {
                 9 & 10. RECENT TRANSACTIONS + FINANCIAL INSIGHTS
             ================================================================ */}
             <div className="grid gap-6 lg:grid-cols-12">
-              <Card padding="none" className="overflow-hidden lg:col-span-7">
+              <Card padding="none" className="min-w-0 overflow-hidden lg:col-span-7">
                 <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
                   <div>
                     <h2 className="text-sm font-semibold text-ink">Recent Transactions</h2>
@@ -1155,12 +1168,12 @@ export function DashboardView() {
                               setDetailItem(item);
                             }
                           }}
-                          className="flex cursor-pointer items-center justify-between gap-3 px-5 py-3 text-xs transition-colors hover:bg-surface-muted/50"
+                          className="flex cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-xs transition-colors hover:bg-surface-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary sm:px-5"
                         >
                           <div className="flex min-w-0 items-center gap-3">
                             <span
                               className={cn(
-                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line',
+                              'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-line',
                                 tx.type === 'income'
                                   ? 'bg-status-success/10 text-status-success'
                                   : tx.type === 'expense'
@@ -1209,7 +1222,7 @@ export function DashboardView() {
                 )}
               </Card>
 
-              <Card padding="md" className="lg:col-span-5">
+              <Card padding="md" className="min-w-0 lg:col-span-5">
                 <div className="mb-3 flex items-center justify-between">
                   <div>
                     <h2 className="text-sm font-semibold text-ink">Financial Insights</h2>
