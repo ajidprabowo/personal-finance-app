@@ -86,4 +86,45 @@ describe('Gmail financial transaction detection', () => {
     assert.match(query, /-"monthly statement"/);
     assert.match(query, /-OTP/);
   });
+
+  it('parses postfix currency codes and keeps refunds/status failures out of importable income', () => {
+    const postfixCurrency = parseEmailInputToCandidate({
+      externalMessageId: 'currency-postfix',
+      from: 'New merchant <alerts@merchant.test>',
+      subject: 'Payment confirmed',
+      receivedAt: '2026-11-20T12:00:00.000Z',
+      bodyText: 'Merchant: Sample Shop. Total: 45.99 USD. Date: 2026-11-20. Status: completed.',
+    });
+    assert.equal(postfixCurrency.amount, 45.99);
+    assert.equal(postfixCurrency.currency, 'USD');
+    assert.equal(postfixCurrency.classification, 'expense');
+
+    const euroSymbol = parseEmailInputToCandidate({
+      externalMessageId: 'currency-symbol',
+      from: 'Merchant <alerts@merchant.example>',
+      subject: 'Card payment complete',
+      receivedAt: '2026-11-20T12:00:00.000Z',
+      bodyText: 'Paid to: City Market. Total: €45.99. Date: 2026-11-20. Status complete.',
+    });
+    assert.equal(euroSymbol.amount, 45.99);
+    assert.equal(euroSymbol.currency, 'EUR');
+
+    for (const [subject, classification] of [
+      ['Refund completed', 'refund'],
+      ['Payment reversal completed', 'reversal'],
+      ['Payment failed', 'failed'],
+      ['Payment pending', 'pending'],
+      ['Payment cancelled', 'cancelled'],
+    ] as const) {
+      const candidate = parseEmailInputToCandidate({
+        externalMessageId: subject,
+        from: 'New sender <alerts@new.example>',
+        subject,
+        receivedAt: '2026-11-20T12:00:00.000Z',
+        bodyText: `${subject}. Amount: IDR 30.000. Date: 2026-11-20.`,
+      });
+      assert.equal(candidate.classification, classification);
+      assert.equal(isImportableTransactionCandidate(candidate), false);
+    }
+  });
 });

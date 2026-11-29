@@ -41,6 +41,9 @@ export interface SyntheticEmailInput {
   bodyHtml?: string;
 }
 
+/** Increment when deterministic sender templates or generic parser rules change. */
+export const GMAIL_PARSER_VERSION = '2.0.0';
+
 const MONTH_NAME_MAP: Record<string, number> = {
   jan: 1,
   january: 1,
@@ -145,8 +148,16 @@ export function stripHtmlToText(html: string): string {
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
     .replace(/&#39;/gi, "'")
-    .replace(/&#(\d+);/g, (_m, code) => String.fromCharCode(Number(code)))
+    .replace(/&#(\d+);/g, (_m, code) => {
+      const point = Number(code);
+      return point <= 0x10ffff ? String.fromCodePoint(point) : ' ';
+    })
+    .replace(/&#x([\da-f]+);/gi, (_m, code) => {
+      const point = Number.parseInt(code, 16);
+      return point <= 0x10ffff ? String.fromCodePoint(point) : ' ';
+    })
     .replace(/[ \t]+\n/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .replace(/[ \t]{2,}/g, ' ')
@@ -159,6 +170,7 @@ function collectMimeParts(
   htmlChunks: string[]
 ): void {
   if (!part) return;
+  if (part.filename) return;
   const mime = (part.mimeType ?? '').toLowerCase();
   const data = part.body?.data;
 
@@ -210,6 +222,20 @@ function parseReceivedIso(dateHeader: string, internalDate?: string): string {
     }
   }
   return new Date().toISOString();
+}
+
+export function getGmailMessageSafeMetadata(raw: GmailRawMessage): {
+  senderSummary: string;
+  subjectSummary: string;
+  receivedAt: string;
+} {
+  const headers = raw.payload?.headers ?? [];
+  const sender = summarizeFromHeader(getHeader(headers, 'From'));
+  return {
+    senderSummary: sender.display.slice(0, 100),
+    subjectSummary: (getHeader(headers, 'Subject') || '(No Subject)').slice(0, 140),
+    receivedAt: parseReceivedIso(getHeader(headers, 'Date'), raw.internalDate),
+  };
 }
 
 function normalizeYmd(year: number, month: number, day: number): string | null {
@@ -283,7 +309,7 @@ export function extractTransactionDateFromText(
  * Parses Indonesian and international formatted numeric amounts accurately.
  */
 export function parseMoneyNumber(rawNumber: string, currencyHint: string): number | null {
-  let cleaned = rawNumber.trim().replace(/\s+/g, '').replace(/,-$/, '');
+  let cleaned = rawNumber.trim().replace(/\s+/g, '').replace(/,-$/, '').replace(/[.,]+$/, '');
   if (!cleaned) return null;
 
   const dotCount = (cleaned.match(/\./g) ?? []).length;
@@ -334,10 +360,15 @@ export function parseMoneyNumber(rawNumber: string, currencyHint: string): numbe
 const CURRENCY_TOKEN_REGEX =
   /\b(Rp\.?|IDR|USD|EUR|SGD|MYR|JPY|GBP|AUD)\s*([0-9][0-9.,]*(?:,-)?)|([$€£¥])\s*([0-9][0-9.,]*)/gi;
 
+const SYMBOL_CURRENCY_TOKEN_REGEX = /([$\u20ac\u00a3\u00a5])\s*([0-9][0-9.,]*)/gi;
+
 function mapCurrencyToken(token: string): string {
   const upper = token.toUpperCase().replace('.', '');
   if (upper === 'RP' || upper === 'IDR') return 'IDR';
   if (upper === '$' || upper === 'USD') return 'USD';
+  if (token.codePointAt(0) === 0x20ac || upper === 'EUR') return 'EUR';
+  if (token.codePointAt(0) === 0x00a3 || upper === 'GBP') return 'GBP';
+  if (token.codePointAt(0) === 0x00a5 || upper === 'JPY') return 'JPY';
   if (upper === '€' || upper === 'EUR') return 'EUR';
   if (upper === '£' || upper === 'GBP') return 'GBP';
   if (upper === '¥' || upper === 'JPY') return 'JPY';
@@ -372,6 +403,24 @@ export function extractMoneyFromText(
         matches.push({ currency, amount });
       }
       match = CURRENCY_TOKEN_REGEX.exec(source);
+    }
+    SYMBOL_CURRENCY_TOKEN_REGEX.lastIndex = 0;
+    let symbolMatch: RegExpExecArray | null = SYMBOL_CURRENCY_TOKEN_REGEX.exec(source);
+    while (symbolMatch) {
+      const currency = mapCurrencyToken(symbolMatch[1]);
+      const amount = parseMoneyNumber(symbolMatch[2], currency);
+      if (amount !== null) matches.push({ currency, amount });
+      symbolMatch = SYMBOL_CURRENCY_TOKEN_REGEX.exec(source);
+    }
+
+    // Some international receipts place the ISO code after the amount (e.g. 45.99 USD).
+    const postfixCurrencyRegex = /\b([0-9][0-9.,]*(?:,-)?)\s*(IDR|USD|EUR|SGD|MYR|JPY|GBP|AUD)\b/gi;
+    let postfixMatch: RegExpExecArray | null = postfixCurrencyRegex.exec(source);
+    while (postfixMatch) {
+      const currency = postfixMatch[2].toUpperCase();
+      const amount = parseMoneyNumber(postfixMatch[1], currency);
+      if (amount !== null) matches.push({ currency, amount });
+      postfixMatch = postfixCurrencyRegex.exec(source);
     }
     if (matches.length > 0) {
       const uniqueValues = new Set(matches.map((m) => `${m.currency}:${m.amount}`));
@@ -459,6 +508,17 @@ function detectClassification(
     };
   }
 
+  // Unsettled outcomes are represented explicitly and never enter the import flow.
+  if (/\b(cancelled|canceled|voided|annulled|dibatalkan)\b/i.test(text)) {
+    return { classification: 'cancelled', isCreditCardNotification: false, uncertainClassification: false };
+  }
+  if (/\b(failed|declined|rejected|unsuccessful|gagal|ditolak)\b/i.test(text)) {
+    return { classification: 'failed', isCreditCardNotification: false, uncertainClassification: false };
+  }
+  if (/\b(pending|processing|in progress|menunggu|sedang diproses|authorization hold)\b/i.test(text)) {
+    return { classification: 'pending', isCreditCardNotification: false, uncertainClassification: true };
+  }
+
   const isCreditCardNotification =
     /\b(credit\s*card|kartu\s*kredit|visa|mastercard|amex|american\s+express|cc\s+alert|card\s+ending)\b/i.test(
       text
@@ -484,6 +544,12 @@ function detectClassification(
       isCreditCardNotification,
       uncertainClassification: false,
     };
+  }
+
+  // Refunds and reversals stay distinct from income because the ledger has no
+  // dedicated refund/reversal transaction type; they require user review.
+  if (/\b(reversal|reversed|pembatalan transaksi|transaksi dibalik)\b/i.test(text)) {
+    return { classification: 'reversal', isCreditCardNotification, uncertainClassification: true };
   }
 
   // 2. Refund
@@ -623,8 +689,7 @@ export function parseEmailInputToCandidate(
     isCreditCardNotification,
     uncertainClassification,
   } = detected;
-  const classification: EmailCandidateClassification =
-    detected.classification === 'refund' ? 'income' : detected.classification;
+  const classification: EmailCandidateClassification = detected.classification;
   const transactionStatusPresent =
     /\b(successful|succeeded|completed|confirmed|settled|paid|charged|debited|credited|received|transferred|berhasil|sukses|terkonfirmasi|terkirim|diterima|diproses|masuk|keluar)\b/i.test(
       fullText
@@ -644,8 +709,11 @@ export function parseEmailInputToCandidate(
   if (classification === 'unknown' || uncertainClassification) {
     uncertainFields.push('classification');
   }
-  if (classification === 'income' && detected.classification === 'refund') {
-    uncertainFields.push('refund_mapping');
+  if (classification === 'refund' || classification === 'reversal') {
+    uncertainFields.push('ledger_type_unavailable');
+  }
+  if (classification === 'pending' || classification === 'failed' || classification === 'cancelled') {
+    uncertainFields.push('transaction_not_settled');
   }
   if (classification !== 'unknown' && !transactionStatusPresent) {
     uncertainFields.push('transaction_status');
@@ -657,7 +725,9 @@ export function parseEmailInputToCandidate(
   } else if (
     amount === null || currency === null || !date ||
     uncertainFields.length > 0 ||
-    classification === 'investment'
+    classification === 'investment' || classification === 'refund' ||
+    classification === 'reversal' || classification === 'pending' ||
+    classification === 'failed' || classification === 'cancelled'
   ) {
     extractionStatus = 'needs_review';
   }
@@ -706,16 +776,17 @@ export function isImportableTransactionCandidate(
       candidate.classification === 'income' ||
       candidate.classification === 'transfer') &&
     candidate.amount !== null &&
-    candidate.currency !== null
+    candidate.currency !== null &&
+    candidate.date !== null
   );
 }
 
 export function parseGmailRawMessage(raw: GmailRawMessage): ParsedEmailTransactionCandidate {
   const headers = raw.payload?.headers ?? [];
+  const metadata = getGmailMessageSafeMetadata(raw);
   const from = getHeader(headers, 'From');
-  const subject = getHeader(headers, 'Subject');
-  const dateHeader = getHeader(headers, 'Date');
-  const receivedAt = parseReceivedIso(dateHeader, raw.internalDate);
+  const subject = metadata.subjectSummary === '(No Subject)' ? '' : metadata.subjectSummary;
+  const receivedAt = metadata.receivedAt;
 
   const plainChunks: string[] = [];
   const htmlChunks: string[] = [];

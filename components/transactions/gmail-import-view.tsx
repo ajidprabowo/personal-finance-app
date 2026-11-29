@@ -12,6 +12,7 @@ import {
   FileSearch,
   Mail,
   RefreshCw,
+  RotateCcw,
   Settings,
   ShieldCheck,
   TrendingUp,
@@ -42,6 +43,7 @@ import {
   getDefaultGmailSyncFilters,
   listGmailImportHistory,
   rejectImportedCandidate,
+  reprocessGmailMessages,
   syncGmailTransactions,
 } from '@/services/gmail-import.service';
 import {
@@ -70,6 +72,10 @@ const CLASSIFICATION_LABEL: Record<EmailCandidateClassification, string> = {
   transfer: 'Transfer',
   refund: 'Refund',
   investment: 'Investment Activity',
+  reversal: 'Reversal',
+  pending: 'Pending',
+  failed: 'Failed',
+  cancelled: 'Cancelled',
   unknown: 'Unknown',
 };
 
@@ -79,19 +85,28 @@ const CLASSIFICATION_STYLE: Record<EmailCandidateClassification, string> = {
   transfer: 'border-brand-secondary/30 bg-brand-secondary/10 text-brand-secondary',
   refund: 'border-status-success/30 bg-status-success/10 text-status-success',
   investment: 'border-status-warning/30 bg-status-warning/10 text-status-warning',
+  reversal: 'border-status-warning/30 bg-status-warning/10 text-status-warning',
+  pending: 'border-status-warning/30 bg-status-warning/10 text-status-warning',
+  failed: 'border-status-danger/30 bg-status-danger/10 text-status-danger',
+  cancelled: 'border-line bg-surface-muted text-ink-muted',
   unknown: 'border-line bg-surface-muted text-ink-muted',
 };
 
 function defaultTransactionTypeForCandidate(
   candidate: EvaluatedEmailCandidate
 ): TransactionType {
-  if (candidate.classification === 'income' || candidate.classification === 'refund') {
+  if (candidate.classification === 'income') {
     return 'income';
   }
   if (candidate.classification === 'transfer') {
     return 'transfer';
   }
   return 'expense';
+}
+
+function canPostCandidate(candidate: EvaluatedEmailCandidate): boolean {
+  return ['income', 'expense', 'transfer'].includes(candidate.classification) &&
+    candidate.amount !== null && candidate.date !== null && candidate.currency !== null;
 }
 
 interface ReviewModalState {
@@ -141,6 +156,7 @@ export function GmailImportView() {
   const [activeTab, setActiveTab] = useState<ReviewTab>('pending');
   const [reviewModal, setReviewModal] = useState<ReviewModalState | null>(null);
   const [modalSubcategories, setModalSubcategories] = useState<Subcategory[]>([]);
+  const [reprocessingId, setReprocessingId] = useState<string | null>(null);
 
   const loadLocalContext = useCallback(async () => {
     const [sessionSnap, accountRows, catData, subRows, historyRows] = await Promise.all([
@@ -433,6 +449,25 @@ export function GmailImportView() {
     }
   };
 
+  const handleReprocess = async (messageId: string) => {
+    setReprocessingId(messageId);
+    try {
+      const result = await reprocessGmailMessages([messageId]);
+      setCandidates((prev) => {
+        const merged = new Map(prev.map((candidate) => [candidate.externalMessageId, candidate]));
+        result.candidates.forEach((candidate) => merged.set(candidate.externalMessageId, candidate));
+        return [...merged.values()];
+      });
+      setMetrics(result.metrics);
+      await loadLocalContext();
+      notifySuccess('Email reprocessed', `${result.candidates.length} transaction candidate(s) found.`);
+    } catch (error) {
+      notifyError('Email reprocess failed', error);
+    } finally {
+      setReprocessingId(null);
+    }
+  };
+
   const filteredCandidates = useMemo(() => {
     if (activeTab === 'pending') {
       return candidates.filter((c) => !c.alreadyProcessed);
@@ -710,19 +745,41 @@ export function GmailImportView() {
               <EmptyState
                 icon={<Clock className="h-5 w-5" aria-hidden="true" />}
                 title="No email import history yet"
-                description="Once you approve, ignore, or mark Gmail candidates as duplicates, minimal audit metadata appears here."
+                description="Safe detection metadata is recorded for scanned messages. Email bodies and extracted monetary amounts are not stored in this log."
               />
             ) : (
+              <div className="space-y-3">
+                <Card padding="md">
+                  <p className="mb-3 text-xs font-semibold text-ink">Detection totals · {history.length} messages logged</p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                    {([
+                      ['Checked', history.length],
+                      ['Recognized', history.filter((row) => row.status === 'recognized' || row.status === 'imported').length],
+                      ['Not transactions', history.filter((row) => row.status === 'non_transaction').length],
+                      ['Failed', history.filter((row) => row.status === 'failed').length],
+                      ['Duplicates', history.filter((row) => row.status === 'duplicate' || row.duplicatePotential).length],
+                      ['Needs review', history.filter((row) => row.status === 'needs_review').length],
+                    ] as Array<[string, number]>).map(([label, value]) => (
+                      <div key={label} className="rounded-lg border border-line bg-surface-muted/50 px-3 py-2">
+                        <p className="text-[11px] text-ink-muted">{label}</p>
+                        <p className="font-mono text-sm font-semibold tabular-nums text-ink">{value}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-3 text-[11px] text-ink-muted">To rescan an older date range, set the dates above and run Sync Gmail. Failed or non-transaction messages can be retried individually below.</p>
+                </Card>
               <Card padding="none" className="overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-left text-xs">
                     <thead>
                       <tr className="border-b border-line bg-surface-muted/70 font-semibold text-ink-muted">
                         <th className="px-4 py-3">Subject Summary</th>
+                        <th className="px-4 py-3">Sender</th>
                         <th className="px-4 py-3">Received</th>
                         <th className="px-4 py-3">Processed</th>
                         <th className="px-4 py-3">Status</th>
                         <th className="px-4 py-3">Details / Ledger Link</th>
+                        <th className="px-4 py-3">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
@@ -736,6 +793,7 @@ export function GmailImportView() {
                               Msg: {row.externalMessageId}
                             </p>
                           </td>
+                          <td className="max-w-xs px-4 py-3 text-ink-muted"><span className="block truncate">{row.senderSummary || 'Sender unavailable'}</span></td>
                           <td className="whitespace-nowrap px-4 py-3 font-mono tabular-nums text-ink-muted">
                             {formatTimestamp(row.receivedAt, timezone)}
                           </td>
@@ -746,7 +804,7 @@ export function GmailImportView() {
                             <span
                               className={cn(
                                 'inline-flex rounded border px-2 py-0.5 font-medium capitalize',
-                                row.status === 'imported'
+                            row.status === 'imported' || row.status === 'recognized'
                                   ? 'border-status-success/30 bg-status-success/10 text-status-success'
                                   : row.status === 'failed'
                                     ? 'border-status-danger/30 bg-status-danger/10 text-status-danger'
@@ -763,11 +821,18 @@ export function GmailImportView() {
                               <span className="font-mono text-[11px]">
                                 Tx: {row.matchedTransactionId.slice(0, 12)}…
                               </span>
-                            ) : row.errorMessage ? (
-                              <span className="text-status-danger">{row.errorMessage}</span>
+                            ) : row.errorMessage || row.detectionReason ? (
+                              <span className="text-status-danger">{row.errorMessage || row.detectionReason}</span>
                             ) : (
                               '—'
                             )}
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3">
+                            {row.status === 'failed' || row.status === 'non_transaction' || row.status === 'needs_review' ? (
+                              <Button size="sm" variant="outline" loading={reprocessingId === row.externalMessageId} disabled={!isConnected || reprocessingId !== null} onClick={() => void handleReprocess(row.externalMessageId)}>
+                                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /><span>Reprocess</span>
+                              </Button>
+                            ) : <span className="text-ink-muted">—</span>}
                           </td>
                         </tr>
                       ))}
@@ -775,6 +840,7 @@ export function GmailImportView() {
                   </table>
                 </div>
               </Card>
+              </div>
             )
           ) : filteredCandidates.length === 0 ? (
             <EmptyState
@@ -929,13 +995,13 @@ export function GmailImportView() {
                         <Button
                           size="sm"
                           variant={candidate.alreadyProcessed ? 'outline' : 'primary'}
-                          disabled={activeAccounts.length === 0 || candidate.historyStatus === 'imported'}
+                          disabled={activeAccounts.length === 0 || candidate.historyStatus === 'imported' || !canPostCandidate(candidate)}
                           onClick={() => openReviewModal(candidate)}
                         >
                           <span>
                             {candidate.historyStatus === 'imported'
                               ? 'Imported'
-                              : 'Review & Import'}
+                              : canPostCandidate(candidate) ? 'Review & Import' : 'Review Required'}
                           </span>
                         </Button>
                         {!candidate.alreadyProcessed ? (

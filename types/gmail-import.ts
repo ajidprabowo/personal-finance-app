@@ -6,6 +6,10 @@ export type EmailCandidateClassification =
   | 'transfer'
   | 'refund'
   | 'investment'
+  | 'reversal'
+  | 'pending'
+  | 'failed'
+  | 'cancelled'
   | 'unknown';
 
 export type ExtractionStatus = 'ready' | 'needs_review' | 'ambiguous';
@@ -85,6 +89,17 @@ export interface GmailSyncMetrics {
 export interface GmailSyncResult {
   candidates: EvaluatedEmailCandidate[];
   metrics: GmailSyncMetrics;
+}
+
+/** Safe, non-financial metadata for the local Gmail detection log. */
+export interface GmailDetectionRecord {
+  externalMessageId: string;
+  senderSummary: string;
+  subjectSummary: string;
+  receivedAt: string;
+  outcome: 'recognized' | 'needs_review' | 'non_transaction' | 'failed';
+  reason?: string;
+  parserVersion: string;
 }
 
 export interface ApproveEmailImportInput {

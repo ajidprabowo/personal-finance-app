@@ -10,6 +10,7 @@ import {
   buildGmailSearchQuery,
   GmailServerError,
   syncGmailMessagesServer,
+  reprocessGmailMessagesServer,
   validateSyncFiltersInput,
 } from '@/lib/gmail-server';
 import {
@@ -18,9 +19,9 @@ import {
   transactionsRepository,
 } from '@/repositories';
 import { getAccountBalancesSnapshot } from '@/services/account-balance.service';
-import { getBudgetOverview } from '@/services/budget.service';
+import { getBudgetModuleSnapshot } from '@/services/budget.service';
 import { initializeApplication } from '@/services/bootstrap.service';
-import { getDashboardOverview } from '@/services/dashboard.service';
+import { getDashboardSnapshot } from '@/services/dashboard.service';
 import {
   disconnectGmailMetadata,
   getCurrentGmailConnection,
@@ -131,9 +132,27 @@ describe('Stage 8 — Gmail Integration, Deterministic Parsing, Deduplication & 
       bodyText:
         'Refund berhasil diproses ke saldo.\nMerchant: Tokopedia Store\nTanggal: 14-11-2026\nAmount: Rp 120.000\nRef: RF88221',
     });
-    assert.equal(refundEmail.classification, 'income');
+    assert.equal(refundEmail.classification, 'refund');
     assert.equal(refundEmail.amount, 120000);
     assert.equal(refundEmail.extractionStatus, 'needs_review');
+    assert.equal(isImportableTransactionCandidate(refundEmail), false);
+
+    for (const [subject, status, classification] of [
+      ['Payment failed', 'Failed', 'failed'],
+      ['Payment pending', 'Pending', 'pending'],
+      ['Payment cancelled', 'Cancelled', 'cancelled'],
+      ['Payment reversed', 'Reversal', 'reversal'],
+    ] as const) {
+      const statusCandidate = parseEmailInputToCandidate({
+        externalMessageId: `status-${status.toLowerCase()}`,
+        from: 'New Merchant <notify@merchant.example>',
+        subject,
+        receivedAt: '2026-11-20T12:00:00.000Z',
+        bodyText: `${subject}. Amount: IDR 45.000. Date: 2026-11-20.`,
+      });
+      assert.equal(statusCandidate.classification, classification);
+      assert.equal(isImportableTransactionCandidate(statusCandidate), false);
+    }
 
     const investmentEmail = parseEmailInputToCandidate({
       externalMessageId: 'msg-inv-1',
@@ -273,7 +292,49 @@ describe('Stage 8 — Gmail Integration, Deterministic Parsing, Deduplication & 
     assert.equal(syncRes.nextPageToken, 'page-2-token');
     assert.equal(syncRes.candidates[0].amount, 65000);
     assert.equal(syncRes.candidates[0].merchant, 'Bakmi GM');
+    assert.equal(syncRes.detections.length, 1);
+    assert.equal(syncRes.detections[0].outcome, 'recognized');
     assert.equal('bodyText' in syncRes.candidates[0], false);
+
+    const reprocessed = await reprocessGmailMessagesServer('access-token-123456', ['gmail-html-1'], {
+      fetchImpl: async () => new Response(JSON.stringify({
+        id: 'gmail-html-1',
+        payload: {
+          headers: [
+            { name: 'From', value: 'GoPay <receipt@gojek.com>' },
+            { name: 'Subject', value: 'Struk Pembayaran GoPay' },
+            { name: 'Date', value: 'Fri, 20 Nov 2026 10:00:00 +0700' },
+          ],
+          mimeType: 'text/plain',
+          body: { data: encodeBase64Url('Pembayaran berhasil. Total IDR 65.000. Tanggal: 20/11/2026.') },
+        },
+      }), { status: 200 }),
+    });
+    assert.equal(reprocessed.candidates.length, 1);
+    assert.equal(reprocessed.candidates[0].externalMessageId, 'gmail-html-1');
+
+    const failedMessageScan = await syncGmailMessagesServer('access-token-123456', validFilters, {
+      fetchImpl: async (input) => {
+        const url = String(input);
+        if (url.includes('/messages?')) {
+          return new Response(JSON.stringify({ messages: [{ id: 'gmail-failed-fetch' }] }), { status: 200 });
+        }
+        if (url.includes('format=metadata')) {
+          return new Response(JSON.stringify({
+            id: 'gmail-failed-fetch',
+            internalDate: '1795172400000',
+            payload: { headers: [
+              { name: 'From', value: 'New Bank <alerts@newbank.example>' },
+              { name: 'Subject', value: 'Payment notification' },
+            ] },
+          }), { status: 200 });
+        }
+        return new Response(JSON.stringify({ error: 'temporary upstream failure' }), { status: 500 });
+      },
+    });
+    assert.equal(failedMessageScan.detections[0].outcome, 'failed');
+    assert.equal(failedMessageScan.detections[0].senderSummary, 'New Bank');
+    assert.equal(failedMessageScan.detections[0].subjectSummary, 'Payment notification');
 
     // Expired token -> 401 TOKEN_EXPIRED
     await assert.rejects(
@@ -303,7 +364,6 @@ describe('Stage 8 — Gmail Integration, Deterministic Parsing, Deduplication & 
 
     await createCategoryBudget({
       categoryId: foodCat.id,
-      period: 'monthly',
       year: 2026,
       month: 11,
       limitAmount: 1_000_000,
@@ -365,16 +425,16 @@ describe('Stage 8 — Gmail Integration, Deterministic Parsing, Deduplication & 
     assert.equal(bcaBal, 4_000_000);
     assert.equal(gopayBal, 1_350_000);
 
-    const budgetOverview = await getBudgetOverview({ year: 2026, month: 11 });
-    assert.equal(budgetOverview.totalActualSpending, 150_000);
+    const budgetOverview = await getBudgetModuleSnapshot({ year: 2026, month: 11 });
+    assert.equal(budgetOverview.summary.totalActualBudgetedExpenses, 150_000);
 
-    const dash = await getDashboardOverview({
-      preset: 'custom',
+    const dash = await getDashboardSnapshot({
+      periodPreset: 'custom',
       customStart: '2026-11-01',
       customEnd: '2026-11-30',
     });
-    assert.equal(dash.cashFlow.totalIncome, 0);
-    assert.equal(dash.cashFlow.totalExpenses, 150_000);
+    assert.equal(dash.metrics.periodIncome, 0);
+    assert.equal(dash.metrics.periodExpenses, 150_000);
 
     // 3. Block investment email from importing as ordinary expense
     const investmentCandidate = parseEmailInputToCandidate({
@@ -482,6 +542,15 @@ describe('Stage 8 — Gmail Integration, Deterministic Parsing, Deduplication & 
         new Response(
           JSON.stringify({
             candidates: [expenseCandidate],
+            detections: [{
+              externalMessageId: 'gmail-detection-log-test',
+              senderSummary: 'Bank Alerts',
+              subjectSummary: 'Payment notice',
+              receivedAt: '2026-11-20T12:00:00.000Z',
+              outcome: 'failed',
+              reason: 'Message retrieval failed.',
+              parserVersion: '2.0.0',
+            }],
             discoveredCount: 1,
             extractedCount: 1,
             failedCount: 0,
@@ -492,6 +561,35 @@ describe('Stage 8 — Gmail Integration, Deterministic Parsing, Deduplication & 
     });
     assert.equal(syncOutcome.metrics.discoveredCount, 1);
     assert.equal(syncOutcome.metrics.alreadyProcessedCount, 1);
+    const detectionLog = (await listGmailImportHistory()).find(
+      (row) => row.externalMessageId === 'gmail-detection-log-test'
+    );
+    assert.equal(detectionLog?.status, 'failed');
+    assert.equal(detectionLog?.senderSummary, 'Bank Alerts');
+    assert.equal(detectionLog?.detectionReason, 'Message retrieval failed.');
+    assert.equal('body' in (detectionLog ?? {}), false);
+
+    await syncGmailTransactions({
+      filters: { dateFrom: '2026-11-15', dateTo: '2026-11-21' },
+      fetchImpl: async () => new Response(JSON.stringify({
+        candidates: [],
+        detections: [{
+          externalMessageId: 'gmail-detection-log-test',
+          senderSummary: 'Bank Alerts',
+          subjectSummary: 'Payment notice',
+          receivedAt: '2026-11-20T12:00:00.000Z',
+          outcome: 'recognized',
+          parserVersion: '2.0.0',
+        }],
+        discoveredCount: 1,
+        extractedCount: 0,
+        failedCount: 0,
+      }), { status: 200 }),
+    });
+    assert.equal(
+      (await listGmailImportHistory()).find((row) => row.externalMessageId === 'gmail-detection-log-test')?.status,
+      'recognized'
+    );
 
     await assert.rejects(() =>
       syncGmailTransactions({

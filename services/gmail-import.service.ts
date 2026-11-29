@@ -33,6 +33,7 @@ import type {
   GmailSyncFilters,
   GmailSyncResult,
   ParsedEmailTransactionCandidate,
+  GmailDetectionRecord,
 } from '@/types/gmail-import';
 
 export function getDefaultGmailSyncFilters(timezone?: string): GmailSyncFilters {
@@ -255,6 +256,7 @@ export async function syncGmailTransactions(options: {
   const payload = (await res.json().catch(() => null)) as
     | {
         candidates?: ParsedEmailTransactionCandidate[];
+        detections?: GmailDetectionRecord[];
         discoveredCount?: number;
         extractedCount?: number;
         failedCount?: number;
@@ -280,6 +282,11 @@ export async function syncGmailTransactions(options: {
   const evaluated = await evaluateCandidatesLocally(
     rawCandidates,
     options.recordOrigin ?? 'user'
+  );
+
+  await recordGmailDetections(
+    Array.isArray(payload?.detections) ? payload.detections : [],
+    new Set(evaluated.filter((candidate) => candidate.duplicateWarnings.length > 0).map((candidate) => candidate.externalMessageId))
   );
 
   const lastSyncedAt = payload?.syncCompletedAt ?? nowIso();
@@ -310,6 +317,89 @@ export async function syncGmailTransactions(options: {
     candidates: evaluated,
     metrics,
   };
+}
+
+export async function reprocessGmailMessages(messageIds: string[]): Promise<GmailSyncResult> {
+  const res = await fetch('/api/gmail/reprocess', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messageIds }),
+    cache: 'no-store',
+  });
+  const payload = await res.json().catch(() => null) as {
+    candidates?: ParsedEmailTransactionCandidate[];
+    detections?: GmailDetectionRecord[];
+    failedCount?: number;
+    error?: string;
+    code?: string;
+  } | null;
+  if (!res.ok) {
+    if (res.status === 401 || payload?.code === 'TOKEN_EXPIRED') await markGmailTokenExpired();
+    throw new Error(payload?.error || `Gmail reprocess failed with HTTP ${res.status}.`);
+  }
+  const candidates = await evaluateCandidatesLocally(payload?.candidates ?? [], 'user');
+  await recordGmailDetections(
+    payload?.detections ?? [],
+    new Set(candidates.filter((candidate) => candidate.duplicateWarnings.length > 0).map((candidate) => candidate.externalMessageId))
+  );
+  const detections = payload?.detections ?? [];
+  const lastSyncedAt = nowIso();
+  return {
+    candidates,
+    metrics: {
+      discoveredCount: detections.length,
+      extractedCount: candidates.length,
+      readyCount: candidates.filter((c) => c.extractionStatus === 'ready').length,
+      needsReviewCount: candidates.filter((c) => c.extractionStatus !== 'ready').length,
+      duplicateWarningCount: candidates.filter((c) => c.duplicateWarnings.length > 0).length,
+      alreadyProcessedCount: candidates.filter((c) => c.alreadyProcessed).length,
+      failedCount: payload?.failedCount ?? 0,
+      lastSyncedAt,
+      dateFrom: '',
+      dateTo: '',
+    },
+  };
+}
+
+async function recordGmailDetections(detections: GmailDetectionRecord[], duplicateIds = new Set<string>()): Promise<void> {
+  const statusByOutcome = {
+    recognized: 'recognized',
+    needs_review: 'needs_review',
+    non_transaction: 'non_transaction',
+    failed: 'failed',
+  } as const;
+  const existingRows = await emailImportHistoryRepository.getAll();
+  const existingByMessageId = new Map(existingRows.map((row) => [row.externalMessageId, row]));
+  for (const detection of detections) {
+    const existing = existingByMessageId.get(detection.externalMessageId);
+    // A scan/reprocess must never downgrade a user's import/ignore/duplicate decision.
+    if (existing && ['imported', 'skipped', 'duplicate'].includes(existing.status)) continue;
+    const ctx = await resolveHistoryContext();
+    const processedAt = nowIso();
+    const fields = {
+      connectionId: ctx.connectionId,
+      installationId: ctx.installationId,
+      subjectSummary: detection.subjectSummary.slice(0, 140),
+      senderSummary: detection.senderSummary.slice(0, 100),
+      receivedAt: detection.receivedAt,
+      processedAt,
+      status: statusByOutcome[detection.outcome],
+      detectionReason: detection.reason?.slice(0, 180),
+      errorMessage: detection.outcome === 'failed' ? detection.reason?.slice(0, 180) : undefined,
+      parserVersion: detection.parserVersion,
+      duplicatePotential: duplicateIds.has(detection.externalMessageId),
+    };
+    if (existing) {
+      const updated = await emailImportHistoryRepository.update(existing.id, fields);
+      existingByMessageId.set(detection.externalMessageId, updated);
+    } else {
+      const created = await emailImportHistoryRepository.create({
+        ...fields,
+        externalMessageId: detection.externalMessageId,
+      });
+      existingByMessageId.set(detection.externalMessageId, created);
+    }
+  }
 }
 
 async function resolveHistoryContext(): Promise<{

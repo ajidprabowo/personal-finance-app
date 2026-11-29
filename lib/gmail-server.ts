@@ -1,10 +1,13 @@
 import { isValidDateString, shiftCalendarDays } from '@/lib/dates';
 import {
+  GMAIL_PARSER_VERSION,
+  getGmailMessageSafeMetadata,
   isImportableTransactionCandidate,
   parseGmailRawMessage,
   type GmailRawMessage,
 } from '@/lib/gmail-parser';
 import type {
+  GmailDetectionRecord,
   GmailSyncFilters,
   ParsedEmailTransactionCandidate,
 } from '@/types/gmail-import';
@@ -44,7 +47,7 @@ function sanitizeQueryToken(input: string): string {
 export function buildGmailSearchQuery(filters: GmailSyncFilters): string {
   const parts: string[] = [];
   const transactionTerms =
-    '{payment pembayaran purchase pembelian belanja debit charged QRIS transfer transaksi berhasil sukses received diterima credit credited salary gaji refund refunded reimbursement payroll receipt struk mutasi topup "money received"}';
+    '{payment pembayaran purchase pembelian belanja debit charged QRIS transfer transaksi berhasil sukses received diterima credit credited salary gaji refund refunded reimbursement payroll receipt struk mutasi topup "money received" "card purchase" "transaction alert" "payment notification" "funds received" "cashback" "money sent" "bill payment" "order paid" "payment confirmed" "uang masuk" "uang keluar" "pembelian berhasil" "transaksi sukses"}';
   const excludedTerms = [
     '-"job application"', '-recruitment', '-newsletter', '-promotion', '-promo',
     '-OTP', '-"one-time password"', '-"verification code"', '-"security alert"',
@@ -72,8 +75,7 @@ export function buildGmailSearchQuery(filters: GmailSyncFilters): string {
   }
 
   const keywords = sanitizeQueryToken(filters.keywords ?? '');
-  parts.push(transactionTerms);
-  if (keywords) parts.push(`(${keywords})`);
+  parts.push(keywords ? `{${transactionTerms.slice(1, -1)} ${keywords}}` : transactionTerms);
   parts.push(...excludedTerms);
 
   return parts.join(' ').trim();
@@ -209,6 +211,32 @@ interface GmailListResponse {
   resultSizeEstimate?: number;
 }
 
+async function safeFailureMetadata(
+  messageId: string,
+  accessToken: string,
+  options?: { fetchImpl?: typeof fetch }
+): Promise<{ senderSummary: string; subjectSummary: string; receivedAt: string }> {
+  const fallback = {
+    senderSummary: 'Sender unavailable',
+    subjectSummary: '(Could not retrieve message)',
+    receivedAt: new Date().toISOString(),
+  };
+  try {
+    const params = new URLSearchParams({ format: 'metadata' });
+    params.append('metadataHeaders', 'From');
+    params.append('metadataHeaders', 'Subject');
+    params.append('metadataHeaders', 'Date');
+    const raw = await fetchGmailJson<GmailRawMessage>(
+      `${GMAIL_API_BASE}/messages/${encodeURIComponent(messageId)}?${params.toString()}`,
+      accessToken,
+      options
+    );
+    return getGmailMessageSafeMetadata(raw);
+  } catch {
+    return fallback;
+  }
+}
+
 export interface GmailServerProfileResult {
   emailAddress: string;
   messagesTotal?: number;
@@ -238,6 +266,7 @@ export async function fetchGmailProfileServer(
 
 export interface GmailServerSyncResponse {
   candidates: ParsedEmailTransactionCandidate[];
+  detections: GmailDetectionRecord[];
   discoveredCount: number;
   extractedCount: number;
   failedCount: number;
@@ -271,6 +300,7 @@ export async function syncGmailMessagesServer(
 
   const stubs = listResult.messages ?? [];
   const candidates: ParsedEmailTransactionCandidate[] = [];
+  const detections: GmailDetectionRecord[] = [];
   let failedCount = 0;
 
   const batchSize = 5;
@@ -286,13 +316,44 @@ export async function syncGmailMessagesServer(
       )
     );
 
-    for (const outcome of settled) {
+    for (let j = 0; j < settled.length; j += 1) {
+      const outcome = settled[j];
+      const stub = batch[j];
       if (outcome.status === 'fulfilled') {
         try {
           const candidate = parseGmailRawMessage(outcome.value);
-          if (isImportableTransactionCandidate(candidate)) candidates.push(candidate);
+          if (isImportableTransactionCandidate(candidate)) {
+            candidates.push(candidate);
+            detections.push({
+              externalMessageId: candidate.externalMessageId,
+              senderSummary: candidate.fromSummary,
+              subjectSummary: candidate.subjectSummary,
+              receivedAt: candidate.receivedAt,
+              outcome: candidate.extractionStatus === 'ready' ? 'recognized' : 'needs_review',
+              reason: candidate.extractionStatus === 'ready' ? undefined : `${candidate.classification}: ${candidate.uncertainFields.join(', ')}`,
+              parserVersion: GMAIL_PARSER_VERSION,
+            });
+          } else {
+            detections.push({
+              externalMessageId: candidate.externalMessageId,
+              senderSummary: candidate.fromSummary,
+              subjectSummary: candidate.subjectSummary,
+              receivedAt: candidate.receivedAt,
+              outcome: candidate.classification === 'unknown' ? 'non_transaction' : 'needs_review',
+              reason: `${candidate.classification}: ${candidate.uncertainFields.join(', ') || 'not importable as a ledger transaction'}`,
+              parserVersion: GMAIL_PARSER_VERSION,
+            });
+          }
         } catch {
           failedCount += 1;
+          const metadata = getGmailMessageSafeMetadata(outcome.value);
+          detections.push({
+            externalMessageId: stub.id,
+            ...metadata,
+            outcome: 'failed',
+            reason: 'Message content could not be parsed.',
+            parserVersion: GMAIL_PARSER_VERSION,
+          });
         }
       } else {
         const err = outcome.reason;
@@ -305,12 +366,21 @@ export async function syncGmailMessagesServer(
           throw err;
         }
         failedCount += 1;
+        const metadata = await safeFailureMetadata(stub.id, accessToken, options);
+        detections.push({
+          externalMessageId: stub.id,
+          ...metadata,
+          outcome: 'failed',
+          reason: err instanceof GmailServerError ? err.message : 'Message retrieval failed.',
+          parserVersion: GMAIL_PARSER_VERSION,
+        });
       }
     }
   }
 
   return {
     candidates,
+    detections,
     discoveredCount: stubs.length,
     extractedCount: candidates.length,
     failedCount,
@@ -318,4 +388,69 @@ export async function syncGmailMessagesServer(
     query,
     syncCompletedAt: new Date().toISOString(),
   };
+}
+
+/** Fetch only explicitly selected message IDs for a safe, targeted reprocess. */
+export async function reprocessGmailMessagesServer(
+  accessToken: string,
+  messageIds: string[],
+  options?: { fetchImpl?: typeof fetch }
+): Promise<{ candidates: ParsedEmailTransactionCandidate[]; detections: GmailDetectionRecord[]; failedCount: number }> {
+  if (messageIds.length < 1 || messageIds.length > 25 || messageIds.some((id) => !/^[A-Za-z0-9_-]{1,200}$/.test(id))) {
+    throw new GmailServerError('Select between 1 and 25 valid Gmail message IDs.', 400, 'VALIDATION_ERROR');
+  }
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  const candidates: ParsedEmailTransactionCandidate[] = [];
+  const detections: GmailDetectionRecord[] = [];
+  let failedCount = 0;
+  const results = await Promise.allSettled(messageIds.map((id) =>
+    fetchGmailJson<GmailRawMessage>(
+      `${GMAIL_API_BASE}/messages/${encodeURIComponent(id)}?format=full`, accessToken, { fetchImpl }
+    )
+  ));
+
+  for (let index = 0; index < results.length; index += 1) {
+    const result = results[index];
+    const id = messageIds[index];
+    if (result.status === 'rejected') {
+      const error = result.reason;
+      if (error instanceof GmailServerError && ['TOKEN_EXPIRED', 'INSUFFICIENT_SCOPE', 'RATE_LIMITED'].includes(error.code)) throw error;
+      failedCount += 1;
+      const metadata = await safeFailureMetadata(id, accessToken, options);
+      detections.push({
+        externalMessageId: id,
+        ...metadata,
+        outcome: 'failed',
+        reason: error instanceof GmailServerError ? error.message : 'Message retrieval failed.',
+        parserVersion: GMAIL_PARSER_VERSION,
+      });
+      continue;
+    }
+    try {
+      const candidate = parseGmailRawMessage(result.value);
+      if (isImportableTransactionCandidate(candidate)) candidates.push(candidate);
+      detections.push({
+        externalMessageId: candidate.externalMessageId,
+        senderSummary: candidate.fromSummary,
+        subjectSummary: candidate.subjectSummary,
+        receivedAt: candidate.receivedAt,
+        outcome: isImportableTransactionCandidate(candidate)
+          ? candidate.extractionStatus === 'ready' ? 'recognized' : 'needs_review'
+          : candidate.classification === 'unknown' ? 'non_transaction' : 'needs_review',
+        reason: candidate.uncertainFields.length ? `${candidate.classification}: ${candidate.uncertainFields.join(', ')}` : undefined,
+        parserVersion: GMAIL_PARSER_VERSION,
+      });
+    } catch {
+      failedCount += 1;
+      const metadata = getGmailMessageSafeMetadata(result.value);
+      detections.push({
+        externalMessageId: id,
+        ...metadata,
+        outcome: 'failed',
+        reason: 'Message content could not be parsed.',
+        parserVersion: GMAIL_PARSER_VERSION,
+      });
+    }
+  }
+  return { candidates, detections, failedCount };
 }

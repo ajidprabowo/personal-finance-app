@@ -360,7 +360,14 @@ export interface EmailConnection extends BaseEntity {
 /**
  * 14. emailImportHistory
  */
-export type EmailImportStatus = 'imported' | 'skipped' | 'duplicate' | 'failed';
+export type EmailImportStatus =
+  | 'imported'
+  | 'skipped'
+  | 'duplicate'
+  | 'failed'
+  | 'recognized'
+  | 'needs_review'
+  | 'non_transaction';
 
 export interface EmailImportHistory extends BaseEntity {
   connectionId: string;
@@ -372,4 +379,9 @@ export interface EmailImportHistory extends BaseEntity {
   status: EmailImportStatus;
   matchedTransactionId?: string;
   errorMessage?: string;
+  /** Safe detection metadata; full email content and financial values are never stored here. */
+  senderSummary?: string;
+  detectionReason?: string;
+  parserVersion?: string;
+  duplicatePotential?: boolean;
 }
