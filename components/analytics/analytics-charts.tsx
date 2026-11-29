@@ -16,11 +16,13 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { formatCurrency } from '@/lib/currency';
+import { formatCurrency as formatCurrencyValue } from '@/lib/currency';
 import { formatDisplayDate } from '@/lib/dates';
 import {
   formatCompactFinancialAxis,
+  formatPrivacySensitiveText,
   formatSensitiveNumber,
+  getPrivacyModeSnapshot,
 } from '@/lib/privacy-mode';
 import type { NetWorthTrendResult } from '@/services/dashboard-chart.service';
 import type {
@@ -46,6 +48,18 @@ const CHART_PALETTE = [
   'var(--color-danger)',
 ];
 
+function formatCurrency(amount: number, currency: string, numberFormat: NumberFormatPreference): string {
+  return formatPrivacySensitiveText(formatCurrencyValue(amount, currency, numberFormat));
+}
+
+function PrivacyAnalyticsChart() {
+  return (
+    <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-line bg-surface-muted/30 px-6 text-center text-xs text-ink-muted">
+      Chart values are hidden while Privacy Mode is on.
+    </div>
+  );
+}
+
 export function IncomeTrendChart({
   points,
   currency,
@@ -55,6 +69,7 @@ export function IncomeTrendChart({
   currency: string;
   numberFormat: NumberFormatPreference;
 }) {
+  if (getPrivacyModeSnapshot()) return <PrivacyAnalyticsChart />;
   if (points.length === 0) {
     return (
       <div className="flex h-60 items-center justify-center rounded-lg border border-dashed border-line bg-surface-muted/40 px-6 text-center text-xs text-ink-muted">
@@ -117,6 +132,7 @@ export function ExpenseCategoryDonutChart({
   numberFormat: NumberFormatPreference;
   onSelectCategory?: (categoryId: string) => void;
 }) {
+  if (getPrivacyModeSnapshot()) return <PrivacyAnalyticsChart />;
   if (items.length === 0) {
     return (
       <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-line bg-surface-muted/40 px-6 text-center text-xs text-ink-muted">
@@ -187,6 +203,7 @@ export function ExpenseTrendSeriesChart({
   currency: string;
   numberFormat: NumberFormatPreference;
 }) {
+  if (getPrivacyModeSnapshot()) return <PrivacyAnalyticsChart />;
   if (points.length === 0) {
     return (
       <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-line bg-surface-muted/40 px-6 text-center text-xs text-ink-muted">
@@ -253,6 +270,7 @@ export function ExpenseCategoryHorizontalChart({
   currency: string;
   numberFormat: NumberFormatPreference;
 }) {
+  if (getPrivacyModeSnapshot()) return <PrivacyAnalyticsChart />;
   const top = items.slice(0, 8);
   if (top.length === 0) {
     return (
@@ -320,6 +338,7 @@ export function SavingsMonthlyTrendChart({
   currency: string;
   numberFormat: NumberFormatPreference;
 }) {
+  if (getPrivacyModeSnapshot()) return <PrivacyAnalyticsChart />;
   if (points.length === 0) {
     return (
       <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-line bg-surface-muted/40 px-6 text-center text-xs text-ink-muted">
@@ -403,6 +422,7 @@ export function InvestmentActivityHistoryChart({
   currency: string;
   numberFormat: NumberFormatPreference;
 }) {
+  if (getPrivacyModeSnapshot()) return <PrivacyAnalyticsChart />;
   if (points.length === 0) {
     return (
       <div className="flex h-60 items-center justify-center rounded-lg border border-dashed border-line bg-surface-muted/40 px-6 text-center text-xs text-ink-muted">
@@ -487,6 +507,7 @@ export function InvestmentValueHistoryChart({
   numberFormat: NumberFormatPreference;
   dateFormat: DateFormatPreference;
 }) {
+  if (getPrivacyModeSnapshot()) return <PrivacyAnalyticsChart />;
   if (points.length < 2) {
     return (
       <div className="flex h-60 items-center justify-center rounded-lg border border-dashed border-line bg-surface-muted/40 px-6 text-center text-xs leading-relaxed text-ink-muted">
@@ -564,6 +585,7 @@ export function NetWorthAnalyticsTrendChart({
   numberFormat: NumberFormatPreference;
   dateFormat: DateFormatPreference;
 }) {
+  if (getPrivacyModeSnapshot()) return <PrivacyAnalyticsChart />;
   if (!trend.hasSufficientData || trend.points.length < 2) {
     return (
       <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-line bg-surface-muted/40 px-6 text-center text-xs leading-relaxed text-ink-muted">

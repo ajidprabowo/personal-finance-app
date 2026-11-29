@@ -10,6 +10,9 @@ import {
   ArrowRight,
   ArrowUpRight,
   BarChart3,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
   Briefcase,
   Filter,
   Info,
@@ -32,6 +35,7 @@ import {
   SavingsMonthlyTrendChart,
 } from '@/components/analytics/analytics-charts';
 import { AppLayout } from '@/components/layout/app-layout';
+import analyticsReference from '@/components/analytics/analytics-reference.module.css';
 import { DateRangeFilter } from '@/components/shared/date-range-filter';
 import { PageContainer } from '@/components/layout/page-container';
 import { PageHeader } from '@/components/layout/page-header';
@@ -41,13 +45,13 @@ import { Select } from '@/components/ui/select';
 import { useBootstrap } from '@/hooks/use-bootstrap';
 import { useI18n } from '@/hooks/use-i18n';
 import { APP_CONFIG } from '@/lib/config';
-import { formatCurrency } from '@/lib/currency';
+import { formatCurrency as formatCurrencyValue } from '@/lib/currency';
 import {
   formatPrivacySensitiveText,
   formatSensitiveNumber,
   formatSensitiveSignedNumber,
 } from '@/lib/privacy-mode';
-import { formatDisplayDate, type ReportingPeriodPreset } from '@/lib/dates';
+import { formatDisplayDate, getTodayInTimezone, type ReportingPeriodPreset } from '@/lib/dates';
 import { normalizeErrorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import {
@@ -102,7 +106,7 @@ function healthStatusStyles(status: HealthIndicatorStatus): {
 
 export function AnalyticsView() {
   const router = useRouter();
-  const { preferences } = useBootstrap();
+  const { preferences, privacyModeEnabled } = useBootstrap();
   const { t } = useI18n();
 
   const [periodPreset, setPeriodPreset] = useState<ReportingPeriodPreset>('this_month');
@@ -116,8 +120,12 @@ export function AnalyticsView() {
   const [holdingId, setHoldingId] = useState<string>('all');
   const [activeTab, setActiveTab] = useState<AnalyticsSectionTab>('all');
   const [expenseChartMode, setExpenseChartMode] = useState<'monthly' | 'daily'>('monthly');
+  const [calendarMonth, setCalendarMonth] = useState(() => getTodayInTimezone(APP_CONFIG.defaultTimezone).slice(0, 7));
+  const [selectedHeatmapDate, setSelectedHeatmapDate] = useState<string | null>(null);
 
   const [snapshot, setSnapshot] = useState<AnalyticsSnapshot | null>(null);
+  const [annualSnapshot, setAnnualSnapshot] = useState<AnalyticsSnapshot | null>(null);
+  const [annualLoading, setAnnualLoading] = useState<boolean>(true);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -210,6 +218,34 @@ export function AnalyticsView() {
     });
   }, [loadSnapshot]);
 
+  useEffect(() => {
+    const timezone = preferences?.timezone ?? APP_CONFIG.defaultTimezone;
+    const today = getTodayInTimezone(timezone);
+    const end = new Date(`${today}T00:00:00.000Z`);
+    const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - 11, 1));
+    const customStart = start.toISOString().slice(0, 10);
+    let cancelled = false;
+    Promise.resolve()
+      .then(() => {
+        if (!cancelled) setAnnualLoading(true);
+        return getAnalyticsSnapshot({
+          periodPreset: 'custom',
+          customStart,
+          customEnd: today,
+          accountId,
+          categoryId,
+          transactionType,
+          platformId,
+          assetClassId,
+          holdingId,
+        });
+      })
+      .then((data) => { if (!cancelled) setAnnualSnapshot(data); })
+      .catch(() => { if (!cancelled) setAnnualSnapshot(null); })
+      .finally(() => { if (!cancelled) setAnnualLoading(false); });
+    return () => { cancelled = true; };
+  }, [preferences?.timezone, accountId, categoryId, transactionType, platformId, assetClassId, holdingId]);
+
   const resetFilters = () => {
     setPeriodPreset('this_month');
     setCustomStart('');
@@ -220,6 +256,23 @@ export function AnalyticsView() {
     setPlatformId('all');
     setAssetClassId('all');
     setHoldingId('all');
+    setSelectedHeatmapDate(null);
+    setCalendarMonth(getTodayInTimezone(preferences?.timezone ?? APP_CONFIG.defaultTimezone).slice(0, 7));
+  };
+
+  const handlePeriodPresetChange = (preset: ReportingPeriodPreset) => {
+    setPeriodPreset(preset);
+    setSelectedHeatmapDate(null);
+    const month = preset === 'custom' && customStart
+      ? customStart.slice(0, 7)
+      : getTodayInTimezone(preferences?.timezone ?? APP_CONFIG.defaultTimezone).slice(0, 7);
+    setCalendarMonth(month);
+  };
+
+  const handleCustomStartChange = (date: string) => {
+    setCustomStart(date);
+    setSelectedHeatmapDate(null);
+    if (date) setCalendarMonth(date.slice(0, 7));
   };
 
   const baseCurrency =
@@ -228,6 +281,48 @@ export function AnalyticsView() {
     snapshot?.numberFormat ?? preferences?.numberFormat ?? APP_CONFIG.defaultNumberFormat;
   const dateFormat =
     snapshot?.dateFormat ?? preferences?.dateFormat ?? APP_CONFIG.defaultDateFormat;
+  const formatCurrency = (amount: number, currency: string, format = numberFormat) =>
+    formatPrivacySensitiveText(formatCurrencyValue(amount, currency, format));
+
+  const scoredIndicators = (snapshot?.healthIndicators ?? []).filter((indicator) => indicator.status !== 'insufficient');
+  const healthScore = scoredIndicators.length > 0
+    ? Math.round(scoredIndicators.reduce((total, indicator) => total + (indicator.status === 'healthy' ? 100 : indicator.status === 'caution' ? 65 : 30), 0) / scoredIndicators.length)
+    : null;
+  const [calendarYear, calendarMonthNumber] = calendarMonth.split('-').map(Number);
+  const calendarDateCount = new Date(Date.UTC(calendarYear, calendarMonthNumber, 0)).getUTCDate();
+  const calendarOffset = (new Date(Date.UTC(calendarYear, calendarMonthNumber - 1, 1)).getUTCDay() + 6) % 7;
+  const heatmapPoints = snapshot?.expenses.dailySeries ?? [];
+  const heatmapByDate = new Map(heatmapPoints.map((point) => [point.bucketKey, point]));
+  const heatmapDateInRange = (date: string) => {
+    if (!snapshot) return false;
+    return (!snapshot.context.dateRange.startDate || date >= snapshot.context.dateRange.startDate) &&
+      (!snapshot.context.dateRange.endDate || date <= snapshot.context.dateRange.endDate);
+  };
+  const maxDailySpending = Math.max(...heatmapPoints.map((point) => point.amount), 0);
+  const monthTitle = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })
+    .format(new Date(Date.UTC(calendarYear, calendarMonthNumber - 1, 1)));
+  const selectedHeatmapPoint = selectedHeatmapDate ? heatmapByDate.get(selectedHeatmapDate) : null;
+
+  const moveHeatmapMonth = (offset: number) => {
+    const nextMonth = new Date(Date.UTC(calendarYear, calendarMonthNumber - 1 + offset, 1));
+    const year = nextMonth.getUTCFullYear();
+    const month = String(nextMonth.getUTCMonth() + 1).padStart(2, '0');
+    const start = `${year}-${month}-01`;
+    const end = `${year}-${month}-${String(new Date(Date.UTC(year, nextMonth.getUTCMonth() + 1, 0)).getUTCDate()).padStart(2, '0')}`;
+    setCalendarMonth(`${year}-${month}`);
+    setSelectedHeatmapDate(null);
+    setPeriodPreset('custom');
+    setCustomStart(start);
+    setCustomEnd(end);
+  };
+
+  const calendarCells: Array<{ date: string; day: number } | null> = [
+    ...Array.from({ length: calendarOffset }, () => null),
+    ...Array.from({ length: calendarDateCount }, (_, index) => {
+      const day = index + 1;
+      return { date: `${calendarMonth}-${String(day).padStart(2, '0')}`, day };
+    }),
+  ];
 
   const navigateToExpenseCategory = (catId: string) => {
     const params = new URLSearchParams();
@@ -247,7 +342,10 @@ export function AnalyticsView() {
 
   return (
     <AppLayout>
-      <PageContainer maxWidth="wide">
+      <PageContainer maxWidth="wide" className="!max-w-none !px-0 !py-0">
+        <div className={analyticsReference.shell}>
+          <div aria-hidden="true" className={analyticsReference.ambientGlow} />
+          <div className={analyticsReference.content}>
         <PageHeader
           title={t('page.analytics.title')}
           description={t('page.analytics.description')}
@@ -270,16 +368,27 @@ export function AnalyticsView() {
           }
         />
         <div className="space-y-6">
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/5 bg-surface-muted/60 px-4 py-2.5">
+            <div className="flex items-center gap-2 text-[11px] text-ink-muted">
+              <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-primary opacity-50" /><span className="relative inline-flex h-2 w-2 rounded-full bg-brand-primary" /></span>
+              <span>{snapshot ? `Local ledger · Updated ${formatDisplayDate(snapshot.generatedAt.slice(0, 10), dateFormat)}` : 'Reading local ledger…'}</span>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-brand-primary/20 bg-brand-primary/10 px-2.5 py-1 text-[11px] font-bold text-brand-primary">
+              <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+              {healthScore === null ? 'Financial Health · Unavailable' : `Financial Health · ${healthScore}/100`}
+            </span>
+          </div>
+
           {/* Global Analytics Filter Toolbar */}
-          <Card className="p-4">
+          <Card className="relative z-10 border-white/5 bg-[#161c23]/90 p-4 shadow-lg">
             <div className="flex items-center gap-2 text-xs font-semibold text-ink">
               <Filter className="h-3.5 w-3.5 text-brand-accent" />
               <span>Analytics Filters</span>
             </div>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
-              <DateRangeFilter value={periodPreset} onPresetChange={setPeriodPreset}
+              <DateRangeFilter className={analyticsReference.timeframeFilter} value={periodPreset} onPresetChange={handlePeriodPresetChange}
                 startDate={customStart} endDate={customEnd}
-                onStartDateChange={setCustomStart} onEndDateChange={setCustomEnd} />
+                onStartDateChange={handleCustomStartChange} onEndDateChange={setCustomEnd} variant="buttons" />
               <Select
                 label="Account"
                 value={accountId}
@@ -359,24 +468,6 @@ export function AnalyticsView() {
               </div>
             ) : null}
 
-            {/* Section View Switcher */}
-            <div className="mt-4 flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-line pt-3">
-              {SECTION_TABS.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    'min-h-10 shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent',
-                    activeTab === tab.id
-                      ? 'bg-brand-primary text-brand-primary-foreground shadow-sm'
-                      : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
-                  )}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
           </Card>
 
           {error ? (
@@ -393,6 +484,112 @@ export function AnalyticsView() {
             </div>
           ) : (
             <>
+              {snapshot.excludedCurrencies.length > 0 ? (
+                <Card className="border-status-warning/30 bg-status-warning/10 p-3.5 text-xs text-ink">
+                  <p className="font-semibold text-status-warning">Some currencies are omitted from converted totals: {snapshot.excludedCurrencies.join(', ')}</p>
+                  <p className="mt-1 text-ink-muted">No manual FX rate was available for the selected dates. These amounts are excluded rather than estimated.</p>
+                </Card>
+              ) : null}
+
+              {/* Financial Health Score */}
+              <Card className="relative isolate overflow-hidden rounded-2xl border-white/5 bg-gradient-to-b from-[#1a2027] to-[#161c23] p-4 shadow-[0_12px_32px_rgba(0,0,0,0.4)]">
+                <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-primary/40 to-transparent" />
+                <div className="mb-4 flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Financial Health Score</span>
+                    <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                      <span className="text-[30px] font-bold leading-9 tracking-tight text-ink">{healthScore === null ? '—' : formatPrivacySensitiveText(String(healthScore))}</span>
+                      <span className="text-sm text-ink-muted">/100</span>
+                      <span className="rounded-full bg-brand-primary/15 px-2.5 py-0.5 text-[10px] font-bold tracking-wide text-brand-primary">
+                        {healthScore === null ? 'Insufficient Data' : healthScore >= 80 ? 'On Track' : healthScore >= 60 ? 'Moderate' : 'Needs Attention'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[10px] text-ink-muted">Average available local indicator status: On Track 100, Moderate 65, Elevated 30. Unavailable indicators are excluded.</p>
+                  </div>
+                  <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-full p-[5px]" style={{ background: healthScore === null || privacyModeEnabled ? '#2f353d' : `conic-gradient(#4edea3 ${healthScore}%, #2f353d ${healthScore}% 100%)` }}>
+                    <div className="flex h-full w-full items-center justify-center rounded-full bg-[#1a2027] text-[11px] font-bold text-brand-primary">{healthScore === null ? '—' : `${formatPrivacySensitiveText(String(healthScore))}%`}</div>
+                  </div>
+                </div>
+                <div className="mb-4 grid grid-cols-2 gap-2">
+                  {snapshot.healthIndicators.map((indicator) => {
+                    const points = indicator.status === 'healthy' ? 100 : indicator.status === 'caution' ? 65 : indicator.status === 'attention' ? 30 : null;
+                    return <div key={indicator.id} className="flex min-w-0 items-center justify-between gap-2 rounded-xl bg-surface-muted/70 p-2.5"><span className="truncate text-[10px] text-ink-muted">{indicator.label}</span><span className="shrink-0 text-xs font-bold text-ink">{points === null ? '—' : formatPrivacySensitiveText(`${points}`)}<span className="text-[9px] font-normal text-ink-muted">/100</span></span></div>;
+                  })}
+                </div>
+                <div className="flex items-start gap-2 rounded-xl bg-surface-muted/60 p-3 text-xs text-ink-muted"><Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" /><p>{snapshot.insights[0] ? <><strong className="font-semibold text-ink">{formatPrivacySensitiveText(snapshot.insights[0].title)}</strong> {formatPrivacySensitiveText(snapshot.insights[0].description)}</> : 'More local transaction history is needed before a deterministic financial insight is available.'}</p></div>
+              </Card>
+
+              {/* Cash Flow Trajectory */}
+              <Card className="rounded-2xl border-white/5 bg-[#1a2027] p-4 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
+                <div className="mb-3 flex items-center justify-between gap-3"><div><span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Cash Flow Trajectory</span><h2 className="text-sm font-semibold text-ink">Inflow vs Outflow</h2></div><span className="rounded-full bg-brand-primary/10 px-2.5 py-1 text-[10px] font-bold text-brand-primary">{snapshot.overview.netSavings >= 0 ? 'Surplus' : 'Deficit'} · {formatPrivacySensitiveText(formatSensitiveNumber(snapshot.overview.savingsRatePct ?? 0, 1))}%</span></div>
+                <div className="mb-3 grid grid-cols-2 gap-2">
+                  <div className="rounded-xl bg-surface-muted/60 p-2.5"><span className="mb-1 flex items-center gap-1.5 text-[10px] text-ink-muted"><span className="h-2 w-2 rounded-full bg-[#4edea3]" />Inflow</span><strong className="text-sm font-bold text-brand-primary">{formatCurrency(snapshot.overview.totalIncome, baseCurrency)}</strong></div>
+                  <div className="rounded-xl bg-surface-muted/60 p-2.5"><span className="mb-1 flex items-center gap-1.5 text-[10px] text-ink-muted"><span className="h-2 w-2 rounded-full bg-[#ffb4ab]" />Outflow</span><strong className="text-sm font-bold text-status-danger">{formatCurrency(snapshot.overview.totalExpenses, baseCurrency)}</strong></div>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2"><div className="rounded-xl bg-surface/60 p-2"><p className="px-2 pt-1 text-[10px] font-semibold text-ink-muted">Income</p><IncomeTrendChart points={snapshot.income.trendSeries} currency={baseCurrency} numberFormat={numberFormat} /></div><div className="rounded-xl bg-surface/60 p-2"><p className="px-2 pt-1 text-[10px] font-semibold text-ink-muted">Expenses</p><ExpenseTrendSeriesChart points={snapshot.expenses.trendSeries} currency={baseCurrency} numberFormat={numberFormat} /></div></div>
+                <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-2 text-[10px] text-ink-muted">Projection unavailable. This view shows recorded transaction history only; no forecast is inferred.</p>
+              </Card>
+
+              {/* Daily Spending Heatmap */}
+              <Card className="rounded-2xl border-white/5 bg-[#1a2027] p-4 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
+                <div className="mb-3 flex items-center justify-between gap-3"><div><span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Daily Spending Heatmap</span><h2 className="text-sm font-semibold text-ink">{monthTitle}</h2></div><div className="flex items-center gap-1"><button type="button" onClick={() => moveHeatmapMonth(-1)} aria-label="Previous heatmap month" className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-muted text-ink-muted hover:text-brand-primary"><ChevronLeft className="h-4 w-4" /></button><button type="button" onClick={() => moveHeatmapMonth(1)} aria-label="Next heatmap month" className="flex h-9 w-9 items-center justify-center rounded-lg bg-surface-muted text-ink-muted hover:text-brand-primary"><ChevronRight className="h-4 w-4" /></button></div></div>
+                <div className="grid grid-cols-7 gap-1.5 text-center">
+                  {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => <span key={day} className="py-1 text-[9px] font-semibold uppercase text-ink-muted">{day}</span>)}
+                  {calendarCells.map((cell, index) => {
+                    if (!cell) return <span key={`blank-${index}`} />;
+                    const point = heatmapByDate.get(cell.date);
+                    const inRange = heatmapDateInRange(cell.date);
+                    const intensity = point && maxDailySpending > 0 ? Math.max(0.12, point.amount / maxDailySpending) : 0;
+                    const selected = selectedHeatmapDate === cell.date;
+                    const ariaLabel = !inRange ? `${cell.date}, outside active date range` : privacyModeEnabled ? `${cell.date}, financial details hidden` : `${cell.date}, spending ${formatCurrency(point?.amount ?? 0, baseCurrency)}`;
+                    return <button key={cell.date} type="button" disabled={!inRange} aria-pressed={selected} aria-label={ariaLabel} onClick={() => setSelectedHeatmapDate(cell.date)} className={cn('relative flex aspect-square min-h-9 items-center justify-center rounded-lg border text-[11px] font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-30', selected ? 'border-brand-primary text-brand-primary ring-1 ring-brand-primary/40' : 'border-white/5 text-ink-muted hover:border-brand-primary/40 hover:text-ink')} style={{ backgroundColor: privacyModeEnabled ? '#1a2027' : point ? `rgba(78,222,163,${0.12 + intensity * 0.62})` : 'rgba(255,255,255,0.025)' }}>{cell.day}</button>;
+                  })}
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-muted/50 px-3 py-2.5"><div><p className="text-[10px] text-ink-muted">{selectedHeatmapDate ? formatDisplayDate(selectedHeatmapDate, dateFormat) : 'Select a day'}</p><p className="text-xs font-semibold text-ink">{selectedHeatmapDate ? !heatmapDateInRange(selectedHeatmapDate) ? 'Outside active date range' : selectedHeatmapPoint ? `${selectedHeatmapPoint.transactionCount} expense(s)` : 'No recorded expenses' : 'Daily spending details'}</p></div><strong className="text-sm font-bold tabular-nums text-brand-primary">{selectedHeatmapDate && heatmapDateInRange(selectedHeatmapDate) ? formatCurrency(selectedHeatmapPoint?.amount ?? 0, baseCurrency) : '—'}</strong></div>
+                <div className="mt-3 flex items-center justify-end gap-1.5 text-[9px] text-ink-muted"><span>Low</span>{[0.12, 0.28, 0.46, 0.64, 0.78].map((opacity) => <span key={opacity} className="h-3 w-3 rounded-sm" style={{ backgroundColor: privacyModeEnabled ? '#1a2027' : `rgba(78,222,163,${opacity})` }} />)}<span>High</span></div>
+              </Card>
+
+              {/* Budget allocation & recurring merchants */}
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Card className="rounded-2xl border-white/5 bg-[#1a2027] p-4 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
+                  <div className="mb-3 flex items-center justify-between"><div><span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Budget Allocation Analysis</span><h2 className="text-sm font-semibold text-ink">50 / 30 / 20 rule</h2></div><span className="rounded-full bg-[#ffb95f]/15 px-2 py-1 text-[9px] font-bold text-[#ffb95f]">Ideal targets</span></div>
+                  <div className="space-y-3">{[
+                    { label: 'Needs', target: 50, actual: null as number | null },
+                    { label: 'Wants', target: 30, actual: null as number | null },
+                    { label: 'Savings', target: 20, actual: snapshot.savings.savingsRatePct },
+                  ].map((item) => <div key={item.label}><div className="mb-1 flex items-center justify-between gap-2 text-[11px]"><span className="font-semibold text-ink">{item.label}</span><span className="text-right text-ink-muted">Target {item.target}% · {item.actual === null ? 'Actual unavailable' : `Actual ${formatPrivacySensitiveText(formatSensitiveNumber(item.actual, 1))}%`}</span></div><div className="h-2 overflow-hidden rounded-full bg-surface-muted"><div className="h-full rounded-full bg-[#4edea3] transition-all" style={{ width: privacyModeEnabled || item.actual === null ? '0%' : `${Math.max(0, Math.min(100, item.actual))}%` }} /></div></div>)}</div>
+                  <p className="mt-3 text-[10px] leading-relaxed text-ink-muted">Needs and wants cannot be classified from the existing transaction categories. Savings uses the existing income and expense calculation; investment funding and transfers are excluded.</p>
+                </Card>
+                <Card className="rounded-2xl border-white/5 bg-[#1a2027] p-4 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
+                  <div className="mb-3"><span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Top Merchants</span><h2 className="text-sm font-semibold text-ink">Recurring spend descriptions</h2><p className="mt-1 text-[10px] text-ink-muted">Deterministic recurring candidates from local expense records.</p></div>
+                  {snapshot.spendingBehavior.recurringCandidates.length > 0 ? <div className="divide-y divide-white/5 rounded-xl border border-white/5 bg-surface/40">{snapshot.spendingBehavior.recurringCandidates.slice(0, 4).map((candidate, index) => <div key={`${candidate.merchantOrDescription}-${candidate.categoryName}`} className="flex items-center justify-between gap-3 px-3 py-2.5"><div className="flex min-w-0 items-center gap-2.5"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#7bd0ff]/10 text-xs font-bold text-[#7bd0ff]">{index + 1}</span><div className="min-w-0"><p className="truncate text-xs font-semibold text-ink">{candidate.merchantOrDescription}</p><p className="truncate text-[10px] text-ink-muted">{candidate.categoryName} · {candidate.occurrences} occurrences</p></div></div><span className="shrink-0 text-xs font-bold tabular-nums text-ink">{formatCurrency(candidate.totalAmount, candidate.currency)}</span></div>)}</div> : <div className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-xs text-ink-muted">Not enough recurring expense history to identify merchant or description patterns.</div>}
+                </Card>
+              </div>
+
+              {/* Insight & Optimization */}
+              <Card className="rounded-2xl border-white/5 bg-[#161c23] p-4 shadow-lg">
+                <div className="mb-3 flex items-center justify-between gap-2"><div className="flex items-center gap-2"><Lightbulb className="h-5 w-5 text-brand-primary" /><h2 className="text-sm font-bold text-ink">Insight &amp; Optimization</h2></div><span className="text-[10px] text-ink-muted">Deterministic · local only</span></div>
+                {snapshot.insights.length > 0 ? <div className="grid gap-3 md:grid-cols-2">{snapshot.insights.slice(0, 4).map((insight) => <div key={insight.id} className={cn('rounded-2xl border p-3.5', insight.tone === 'warning' ? 'border-[#ffb95f]/20 bg-[#ffb95f]/5' : insight.tone === 'positive' ? 'border-brand-primary/20 bg-brand-primary/5' : 'border-white/5 bg-surface-muted/40')}><div className="flex items-start gap-2"><span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-brand-primary"><Info className="h-4 w-4" /></span><div><h3 className="text-xs font-bold text-ink">{formatPrivacySensitiveText(insight.title)}</h3><p className="mt-1 text-[11px] leading-relaxed text-ink-muted">{formatPrivacySensitiveText(insight.description)}</p></div></div></div>)}</div> : <div className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-xs text-ink-muted">More verified local records are needed to generate financial insights.</div>}
+              </Card>
+
+              {/* Twelve-month Net Worth Growth */}
+              <Card className="rounded-2xl border-white/5 bg-[#1a2027] p-4 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
+                <div className="mb-2 flex items-start justify-between gap-3"><div><span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">12-month history</span><h2 className="text-sm font-semibold text-ink">Net Worth Growth</h2></div><div className="text-right"><strong className="text-sm font-bold text-brand-primary">{annualSnapshot ? formatCurrency(annualSnapshot.netWorth.currentNetWorth, baseCurrency) : '—'}</strong><p className="text-[10px] font-semibold text-ink-muted">{annualSnapshot?.netWorth.periodGrowthPct === null || annualSnapshot?.netWorth.periodGrowthPct === undefined ? 'Change unavailable' : `${formatPrivacySensitiveText(formatSensitiveSignedNumber(annualSnapshot.netWorth.periodGrowthPct, 1))}% over available checkpoints`}</p></div></div>
+                {annualLoading || !annualSnapshot ? <div className="flex h-56 items-center justify-center rounded-xl border border-dashed border-line px-5 text-center text-xs text-ink-muted">{annualLoading ? 'Loading available valuation history…' : 'Unable to load net-worth history.'}</div> : <NetWorthAnalyticsTrendChart trend={annualSnapshot.netWorth.trend} numberFormat={numberFormat} dateFormat={dateFormat} />}
+              </Card>
+
+              <details className="group rounded-2xl border border-white/5 bg-[#111820]/80 shadow-lg">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3.5 text-xs font-semibold text-ink marker:hidden">
+                  <span>Full Analytics Report &amp; Existing Breakdowns</span><ChevronDown className="h-4 w-4 text-ink-muted transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="space-y-5 border-t border-white/5 p-3 sm:p-4">
+              <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-line pb-3">
+                {SECTION_TABS.map((tab) => (
+                  <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={cn('min-h-10 shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent', activeTab === tab.id ? 'bg-brand-primary text-brand-primary-foreground shadow-sm' : 'text-ink-muted hover:bg-surface-muted hover:text-ink')}>
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
               {/* Multi-Currency Notice */}
               {snapshot.excludedCurrencies.length > 0 ? (
                 <Card className="border-status-warning/30 bg-status-warning/10 p-4 text-xs text-ink">
@@ -1403,8 +1600,12 @@ export function AnalyticsView() {
                   </Card>
                 </div>
               ) : null}
+                </div>
+              </details>
             </>
           )}
+        </div>
+          </div>
         </div>
       </PageContainer>
     </AppLayout>
