@@ -281,7 +281,7 @@ function TransactionFormBody({
         <div
           role="radiogroup"
           aria-label="Transaction Type"
-          className="grid grid-cols-3 gap-1.5 rounded-lg border border-line bg-surface-muted p-1"
+          className="grid grid-cols-3 gap-1.5 rounded-xl border border-line bg-surface-muted/70 p-1.5"
         >
           {TYPE_OPTIONS.map((opt) => {
             const Icon = opt.icon;
@@ -294,9 +294,13 @@ function TransactionFormBody({
                 aria-checked={selected}
                 onClick={() => handleTypeChange(opt.value)}
                 className={cn(
-                  'inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent',
-                  selected
-                    ? 'bg-surface text-ink shadow-sm ring-1 ring-line'
+                  'inline-flex min-h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent',
+                  selected && opt.value === 'income'
+                    ? 'bg-status-success/15 text-status-success shadow-sm ring-1 ring-status-success/25'
+                    : selected && opt.value === 'expense'
+                      ? 'bg-status-danger/15 text-status-danger shadow-sm ring-1 ring-status-danger/25'
+                      : selected && opt.value === 'transfer'
+                        ? 'bg-brand-primary/15 text-brand-primary shadow-sm ring-1 ring-brand-primary/25'
                     : 'text-ink-muted hover:text-ink'
                 )}
               >

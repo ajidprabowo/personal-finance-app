@@ -8,7 +8,7 @@ import { Select } from '@/components/ui/select';
 import { DateRangeFilter } from '@/components/shared/date-range-filter';
 import { useNotifications } from '@/hooks/use-notifications';
 import { formatCurrency, formatNumericValue } from '@/lib/currency';
-import { formatSensitiveNumber, formatSensitiveSignedNumber } from '@/lib/privacy-mode';
+import { formatPrivacySensitiveText, formatSensitiveNumber, formatSensitiveSignedNumber } from '@/lib/privacy-mode';
 import { formatDisplayDate, getPeriodDateRange, type ReportingPeriodPreset } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import type { HoldingEnriched } from '@/services/holding.service';
@@ -242,7 +242,7 @@ export function PlatformDetailPanel({
                       </td>
                       <td className="px-3 py-3 text-ink-muted">{h.assetClassName}</td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums text-ink">
-                        {formatNumericValue(h.quantity, h.quantity % 1 === 0 ? 0 : 4, numberFormat)}
+                        {formatPrivacySensitiveText(formatNumericValue(h.quantity, h.quantity % 1 === 0 ? 0 : 4, numberFormat))}
                       </td>
                       <td className="px-3 py-3 text-right tabular-nums text-ink-muted">
                         {formatCurrency(h.averageCostPerUnit, h.holding.currency, numberFormat)}

@@ -35,7 +35,7 @@ export function Modal({
   return (
     <AnimatePresence>
       {open ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -53,7 +53,7 @@ export function Modal({
             aria-modal="true"
             aria-labelledby="modal-title"
             className={cn(
-              'relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-xl border border-line bg-surface p-6 text-ink shadow-xl',
+              'relative z-10 max-h-[min(90dvh,900px)] w-full overflow-y-auto rounded-2xl border border-line bg-surface p-4 text-ink shadow-2xl sm:p-6',
               maxWidthClassName
             )}
           >

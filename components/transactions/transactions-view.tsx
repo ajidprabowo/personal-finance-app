@@ -372,7 +372,7 @@ export function TransactionsView() {
 
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Card padding="md">
+              <Card padding="md" className="border-status-success/20 bg-gradient-to-br from-status-success/5 to-transparent">
                 <p className="text-xs font-medium text-ink-muted">Total Income</p>
                 <p className="mt-2 text-2xl font-semibold tabular-nums text-status-success">
                   {formatCurrency(
@@ -386,7 +386,7 @@ export function TransactionsView() {
                 </p>
               </Card>
 
-              <Card padding="md">
+              <Card padding="md" className="border-status-danger/20 bg-gradient-to-br from-status-danger/5 to-transparent">
                 <p className="text-xs font-medium text-ink-muted">Total Expenses</p>
                 <p className="mt-2 text-2xl font-semibold tabular-nums text-status-danger">
                   {formatCurrency(
@@ -400,7 +400,7 @@ export function TransactionsView() {
                 </p>
               </Card>
 
-              <Card padding="md">
+              <Card padding="md" className="border-brand-primary/20 bg-gradient-to-br from-brand-primary/5 to-transparent">
                 <p className="text-xs font-medium text-ink-muted">Net Cash Flow</p>
                 <p
                   className={cn(
@@ -424,7 +424,7 @@ export function TransactionsView() {
                 </p>
               </Card>
 
-              <Card padding="md">
+              <Card padding="md" className="bg-gradient-to-br from-surface-muted/40 to-transparent">
                 <p className="text-xs font-medium text-ink-muted">Transactions</p>
                 <p className="mt-2 text-2xl font-semibold tabular-nums text-ink">
                   {summary?.transactionCount ?? 0}

@@ -48,7 +48,7 @@ import { useI18n } from '@/hooks/use-i18n';
 import { useNotifications } from '@/hooks/use-notifications';
 import { APP_CONFIG } from '@/lib/config';
 import { formatCurrency, formatNumericValue } from '@/lib/currency';
-import { formatSensitiveSignedNumber } from '@/lib/privacy-mode';
+import { formatPrivacySensitiveText, formatSensitiveSignedNumber } from '@/lib/privacy-mode';
 import { formatDisplayDate, getPeriodDateRange, type ReportingPeriodPreset } from '@/lib/dates';
 import { cn } from '@/lib/utils';
 import {
@@ -496,7 +496,7 @@ export function InvestmentsView() {
         <div
           role="tablist"
           aria-label="Investment sections"
-          className="mb-6 flex items-center gap-1.5 overflow-x-auto border-b border-line pb-3"
+          className="mb-6 flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-line bg-surface-muted/50 p-1.5 shadow-sm"
         >
           {TABS.map((tab) => {
             const selected = activeTab === tab.id;
@@ -511,10 +511,10 @@ export function InvestmentsView() {
                   if (tab.id !== 'platforms') setSelectedPlatformId(null);
                 }}
                 className={cn(
-                  'shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-xs font-medium transition-colors',
+                  'min-h-10 shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent',
                   selected
-                    ? 'bg-brand-primary text-brand-primary-foreground'
-                    : 'bg-surface text-ink-muted hover:bg-surface-muted hover:text-ink'
+                    ? 'bg-brand-primary text-brand-primary-foreground shadow-sm'
+                    : 'text-ink-muted hover:bg-surface hover:text-ink'
                 )}
               >
                 {tab.label}
@@ -584,7 +584,7 @@ export function InvestmentsView() {
             {activeOverviewKpis ? (
               <>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <Card padding="md">
+                  <Card padding="md" className="border-brand-primary/25 bg-gradient-to-br from-brand-primary/10 to-transparent">
                     <p className="text-xs text-ink-muted">
                       Total Investment Value ({activeOverviewKpis.currency})
                     </p>
@@ -618,7 +618,7 @@ export function InvestmentsView() {
                     )}
                   </Card>
 
-                  <Card padding="md">
+                  <Card padding="md" className="border-brand-secondary/20 bg-gradient-to-br from-brand-secondary/5 to-transparent">
                     <p className="text-xs text-ink-muted">Net Contributions</p>
                     <p className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-ink">
                       {formatCurrency(
@@ -647,7 +647,7 @@ export function InvestmentsView() {
                     )}
                   </Card>
 
-                  <Card padding="md">
+                  <Card padding="md" className="border-status-success/20 bg-gradient-to-br from-status-success/5 to-transparent">
                     <p className="text-xs text-ink-muted">Unrealized P/L</p>
                     <p
                       className={cn(
@@ -673,7 +673,7 @@ export function InvestmentsView() {
                     </p>
                   </Card>
 
-                  <Card padding="md">
+                  <Card padding="md" className="border-status-danger/20 bg-gradient-to-br from-status-danger/5 to-transparent">
                     <p className="text-xs text-ink-muted">Realized P/L</p>
                     <p
                       className={cn(
@@ -912,11 +912,11 @@ export function InvestmentsView() {
                           <p className="mt-0.5 text-[11px] text-ink-muted">
                             {h.platformName} · Qty{' '}
                             <span className="font-mono tabular-nums">
-                              {formatNumericValue(
+                              {formatPrivacySensitiveText(formatNumericValue(
                                 h.quantity,
                                 h.quantity % 1 === 0 ? 0 : 4,
                                 numberFormat
-                              )}
+                              ))}
                             </span>
                           </p>
                         </div>
@@ -1412,11 +1412,11 @@ export function InvestmentsView() {
                           <td className="px-3 py-3 text-ink-muted">{h.platformName}</td>
                           <td className="px-3 py-3 text-ink-muted">{h.assetClassName}</td>
                           <td className="px-3 py-3 text-right font-mono tabular-nums text-ink">
-                            {formatNumericValue(
+                            {formatPrivacySensitiveText(formatNumericValue(
                               h.quantity,
                               h.quantity % 1 === 0 ? 0 : 4,
                               numberFormat
-                            )}
+                            ))}
                           </td>
                           <td className="px-3 py-3 text-right tabular-nums text-ink-muted">
                             {formatCurrency(h.averageCostPerUnit, h.holding.currency, numberFormat)}
@@ -1663,11 +1663,11 @@ export function InvestmentsView() {
                             <td className="px-3 py-3 text-ink-muted">{item.platformName}</td>
                             <td className="px-3 py-3 text-right font-mono tabular-nums text-ink-muted">
                               {act.quantity !== undefined
-                                ? formatNumericValue(
+                                ? formatPrivacySensitiveText(formatNumericValue(
                                     act.quantity,
                                     act.quantity % 1 === 0 ? 0 : 4,
                                     numberFormat
-                                  )
+                                  ))
                                 : '—'}
                             </td>
                             <td className="px-3 py-3 text-right tabular-nums text-ink-muted">

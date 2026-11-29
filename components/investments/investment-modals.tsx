@@ -10,6 +10,7 @@ import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { useNotifications } from '@/hooks/use-notifications';
 import { APP_CONFIG } from '@/lib/config';
 import { formatCurrency, formatNumericValue } from '@/lib/currency';
+import { formatPrivacySensitiveText } from '@/lib/privacy-mode';
 import { formatDisplayDate, todayDateString } from '@/lib/dates';
 import { normalizeErrorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
@@ -811,11 +812,11 @@ function TradeOrIncomeBody({
               ? [{ value: '', label: 'No holdings on this platform yet' }]
               : platformHoldings.map((h) => ({
                   value: h.holding.id,
-                  label: `${h.holding.symbol} — Qty ${formatNumericValue(
+                  label: `${h.holding.symbol} — Qty ${formatPrivacySensitiveText(formatNumericValue(
                     h.quantity,
                     h.quantity % 1 === 0 ? 0 : 4,
                     numberFormat
-                  )}`,
+                  ))}`,
                 }))),
           ]}
         />
@@ -833,11 +834,11 @@ function TradeOrIncomeBody({
             onChange={(e) => setQuantity(e.target.value)}
             helperText={
               mode === 'sell' && selectedHolding
-                ? `Available: ${formatNumericValue(
+                ? `Available: ${formatPrivacySensitiveText(formatNumericValue(
                     selectedHolding.quantity,
                     selectedHolding.quantity % 1 === 0 ? 0 : 4,
                     numberFormat
-                  )}`
+                  ))}`
                 : undefined
             }
           />
@@ -1119,7 +1120,7 @@ function ValuationUpdateBody({
           {holding.holding.symbol} — {holding.holding.name}
         </p>
         <p className="mt-0.5 tabular-nums text-ink-muted">
-          Qty: {formatNumericValue(holding.quantity, holding.quantity % 1 === 0 ? 0 : 4, numberFormat)} ·
+          Qty: {formatPrivacySensitiveText(formatNumericValue(holding.quantity, holding.quantity % 1 === 0 ? 0 : 4, numberFormat))} ·
           Remaining Cost Basis:{' '}
           {formatCurrency(holding.remainingCostBasis, holding.holding.currency, numberFormat)}
         </p>
@@ -1875,7 +1876,7 @@ function FxRateBody({
               >
                 <div>
                   <p className="font-mono font-semibold text-ink">
-                    1 {r.fromCurrency} = {formatNumericValue(r.rate, 2, numberFormat)} {r.toCurrency}
+                    1 {r.fromCurrency} = {formatPrivacySensitiveText(formatNumericValue(r.rate, 2, numberFormat))} {r.toCurrency}
                   </p>
                   <p className="text-[11px] tabular-nums text-ink-muted">
                     Effective {formatDisplayDate(r.date, dateFormat)}
@@ -2067,7 +2068,7 @@ function ActivityDetailBody({
               <div className="flex justify-between px-3.5 py-2.5">
                 <span className="text-ink-muted">Quantity</span>
                 <span className="font-mono tabular-nums text-ink">
-                  {formatNumericValue(act.quantity, act.quantity % 1 === 0 ? 0 : 4, numberFormat)}
+                  {formatPrivacySensitiveText(formatNumericValue(act.quantity, act.quantity % 1 === 0 ? 0 : 4, numberFormat))}
                 </span>
               </div>
             ) : null}
