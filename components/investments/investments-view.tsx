@@ -92,12 +92,12 @@ type PerformanceRange = '1M' | '3M' | '1Y' | 'ALL';
 
 const TABS: Array<{ id: InvestmentTabId; label: string }> = [
   { id: 'overview', label: 'Overview' },
-  { id: 'platforms', label: 'Platforms' },
-  { id: 'asset_classes', label: 'Asset Classes' },
   { id: 'holdings', label: 'Holdings' },
   { id: 'activity', label: 'Activity' },
-  { id: 'pool', label: 'Investment Pool' },
+  { id: 'platforms', label: 'Platforms' },
+  { id: 'asset_classes', label: 'Asset Classes' },
   { id: 'performance', label: 'Performance' },
+  { id: 'pool', label: 'Investment Pool' },
 ];
 
 function formatInvestmentCurrency(amount: number, currency: string, numberFormat?: Parameters<typeof formatCurrency>[2]): string {

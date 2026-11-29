@@ -411,7 +411,7 @@ export function AnalyticsView() {
               <Filter className="h-3.5 w-3.5 text-brand-accent" />
               <span>Analytics Filters</span>
             </div>
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <DateRangeFilter className={analyticsReference.timeframeFilter} value={periodPreset} onPresetChange={handlePeriodPresetChange}
                 startDate={customStart} endDate={customEnd}
                 onStartDateChange={handleCustomStartChange} onEndDateChange={setCustomEnd} variant="buttons" />
@@ -436,42 +436,6 @@ export function AnalyticsView() {
                   ...(snapshot?.filterOptions.categories ?? []).map((c) => ({
                     value: c.id,
                     label: `${c.name} (${c.kind})`,
-                  })),
-                ]}
-              />
-              <Select
-                label="Cashflow Type"
-                value={transactionType}
-                onChange={(e) =>
-                  setTransactionType(e.target.value as 'all' | 'income' | 'expense')
-                }
-                options={[
-                  { value: 'all', label: 'Income & Expense' },
-                  { value: 'income', label: 'Income Only' },
-                  { value: 'expense', label: 'Expense Only' },
-                ]}
-              />
-              <Select
-                label="Investment Platform"
-                value={platformId}
-                onChange={(e) => setPlatformId(e.target.value)}
-                options={[
-                  { value: 'all', label: 'All Platforms' },
-                  ...(snapshot?.filterOptions.platforms ?? []).map((p) => ({
-                    value: p.id,
-                    label: p.name,
-                  })),
-                ]}
-              />
-              <Select
-                label="Asset Class"
-                value={assetClassId}
-                onChange={(e) => setAssetClassId(e.target.value)}
-                options={[
-                  { value: 'all', label: 'All Asset Classes' },
-                  ...(snapshot?.filterOptions.assetClasses ?? []).map((ac) => ({
-                    value: ac.id,
-                    label: ac.name,
                   })),
                 ]}
               />

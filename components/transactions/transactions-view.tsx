@@ -146,7 +146,7 @@ export function TransactionsView() {
   });
 
   // UI state
-  const [showBalancesPanel, setShowBalancesPanel] = useState<boolean>(true);
+  const [showBalancesPanel, setShowBalancesPanel] = useState<boolean>(false);
   const [showArchivedAccounts, setShowArchivedAccounts] = useState<boolean>(false);
   const [formModalOpen, setFormModalOpen] = useState<boolean>(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
@@ -454,9 +454,12 @@ export function TransactionsView() {
           <section aria-label="Account balances">
             <Card padding="none">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3.5">
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex min-w-0 flex-col items-start gap-2">
                   <h2 className="text-sm font-semibold text-ink">Account Balances</h2>
-                  {currencyBalanceTotals.map((tot) => (
+                  {[...currencyBalanceTotals].sort((a, b) => {
+                    const rank = (currency: string) => currency === 'USD' ? 0 : currency === 'IDR' ? 1 : 2;
+                    return rank(a.currency) - rank(b.currency) || a.currency.localeCompare(b.currency);
+                  }).map((tot) => (
                     <span
                       key={tot.currency}
                       className="rounded border border-line bg-surface-muted px-2 py-0.5 text-xs font-medium tabular-nums text-ink"
@@ -593,56 +596,6 @@ export function TransactionsView() {
                   </div>
                 </div>
 
-                <div className="md:col-span-4">
-                  <Select
-                    aria-label="Filter by category"
-                    value={categoryFilter}
-                    onChange={(e) => {
-                      setCategoryFilter(e.target.value);
-                      setPage(1);
-                    }}
-                    options={[
-                      { value: 'all', label: 'All Categories' },
-                      ...categories.map((c) => ({
-                        value: c.id,
-                        label: `${c.name}${c.isArchived ? ' (Archived)' : ''}`,
-                      })),
-                    ]}
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <Select
-                    aria-label="Filter by account"
-                    value={accountFilter}
-                    onChange={(e) => {
-                      setAccountFilter(e.target.value);
-                      setPage(1);
-                    }}
-                    options={[
-                      { value: 'all', label: 'All Accounts' },
-                      ...accounts.map((a) => ({
-                        value: a.id,
-                        label: `${a.name}${a.isArchived ? ' (Archived)' : ''}`,
-                      })),
-                    ]}
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <Select
-                    aria-label="Sort transactions"
-                    value={sortOrder}
-                    onChange={(e) => {
-                      setSortOrder(e.target.value as 'newest' | 'oldest');
-                      setPage(1);
-                    }}
-                    options={[
-                      { value: 'newest', label: 'Newest First' },
-                      { value: 'oldest', label: 'Oldest First' },
-                    ]}
-                  />
-                </div>
               </div>
 
               {hasActiveFilters ? (
