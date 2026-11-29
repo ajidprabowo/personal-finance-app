@@ -11,11 +11,11 @@ import {
   Legend,
   Pie,
   PieChart,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { ResponsiveChartContainer as ResponsiveContainer } from '@/components/charts/responsive-chart-container';
 import { formatCurrency as formatCurrencyValue } from '@/lib/currency';
 import { formatDisplayDate } from '@/lib/dates';
 import {

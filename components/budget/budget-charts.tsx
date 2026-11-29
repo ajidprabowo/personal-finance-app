@@ -6,11 +6,11 @@ import {
   BarChart,
   CartesianGrid,
   Legend,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { ResponsiveChartContainer as ResponsiveContainer } from '@/components/charts/responsive-chart-container';
 import { formatCurrency } from '@/lib/currency';
 import { formatCompactFinancialAxis, formatPrivacySensitiveText, formatSensitiveNumber } from '@/lib/privacy-mode';
 import type { ComputedBudgetItem } from '@/services/budget-calculation.service';
