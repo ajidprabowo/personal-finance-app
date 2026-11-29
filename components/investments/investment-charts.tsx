@@ -8,11 +8,11 @@ import {
   Cell,
   Pie,
   PieChart,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { ResponsiveChartContainer as ResponsiveContainer } from '@/components/charts/responsive-chart-container';
 import { formatCurrency } from '@/lib/currency';
 import { formatDisplayDate } from '@/lib/dates';
 import { formatCompactFinancialAxis, formatPrivacySensitiveText, formatSensitiveNumber } from '@/lib/privacy-mode';
@@ -60,7 +60,7 @@ export function AssetAllocationChart({
   return (
     <div className="grid gap-5 lg:grid-cols-12 lg:items-center">
       <div className="h-56 w-full lg:col-span-5">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 224 }}>
           <PieChart>
             <Pie
               data={nonZero}
@@ -160,7 +160,7 @@ export function PerformanceHistoryChart({
 
   return (
     <div className="h-64 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 256 }}>
         <AreaChart data={data} margin={{ top: 10, right: 16, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           <XAxis

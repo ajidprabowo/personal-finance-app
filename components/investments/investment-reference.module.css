@@ -42,11 +42,24 @@
 .investmentPage :global(.recharts-text) { fill: #bbcabf; font-family: Manrope, sans-serif; }
 
 @media (max-width: 640px) {
-  .investmentPage { padding: 0.5rem 1.25rem 116px; }
-  .investmentPage :global([role=tablist]) { top: 64px; margin-inline: -4px; border-radius: 14px; }
-  .investmentPage :global([role=tab]) { padding-inline: 13px; }
+  .investmentPage { padding: 0.5rem 1rem 116px; }
+  .investmentPage :global([role=tablist]) { top: 64px; margin-inline: -4px; border-radius: 14px; scroll-padding-inline: 8px; scroll-snap-type: x proximity; }
+  .investmentPage :global([role=tab]) { min-height: 44px; padding-inline: 13px; scroll-snap-align: start; }
+  .investmentPage :global([aria-label='Performance chart range']) { min-height: 44px; max-width: 100%; }
+  .investmentPage :global([aria-label='Performance chart range'] button) { min-width: 42px; min-height: 40px; padding-inline: clamp(8px, 3vw, 12px); }
+  .investmentPage :global([aria-label='Performance chart range'] + button) { min-height: 42px; }
+  .investmentPage :global(.text-3xl) { overflow-wrap: anywhere; font-size: clamp(1.5rem, 7vw, 1.875rem); }
+  .investmentPage :global(.font-mono) { overflow-wrap: anywhere; }
+  .investmentPage :global(.recharts-cartesian-axis-tick-value) { font-size: 10px; }
+  .investmentPage :global(.overflow-x-auto) { -webkit-overflow-scrolling: touch; }
   .investmentPage :global(.grid.gap-4.sm\:grid-cols-2.lg\:grid-cols-4) { gap: 10px; }
   .investmentPage :global(.lg\:grid-cols-12) { gap: 12px; }
+}
+
+@media (max-width: 359px) {
+  .investmentPage { padding-inline: 0.75rem; }
+  .investmentPage :global([role=tab]) { padding-inline: 10px; font-size: 11px; }
+  .investmentPage :global(.rounded-2xl.border.p-4), .investmentPage :global(.rounded-2xl.border.p-5) { padding: 0.875rem; }
 }
 
 @media (min-width: 640px) {

@@ -6,11 +6,11 @@ import {
   BarChart,
   CartesianGrid,
   Legend,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { ResponsiveChartContainer as ResponsiveContainer } from '@/components/charts/responsive-chart-container';
 import { formatCurrency } from '@/lib/currency';
 import { formatCompactFinancialAxis, formatPrivacySensitiveText, formatSensitiveNumber } from '@/lib/privacy-mode';
 import type { ComputedBudgetItem } from '@/services/budget-calculation.service';
@@ -51,7 +51,7 @@ export function BudgetVsActualComparisonChart({
 
   return (
     <div className="h-64 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 240 }}>
         <BarChart data={chartData} margin={{ top: 10, right: 16, left: 4, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           <XAxis
@@ -139,7 +139,7 @@ export function BudgetHistoryTrendChart({
 
   return (
     <div className="h-64 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 240 }}>
         <BarChart data={chronological} margin={{ top: 10, right: 16, left: 4, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           <XAxis
@@ -200,3 +200,4 @@ export function BudgetHistoryTrendChart({
     </div>
   );
 }
+

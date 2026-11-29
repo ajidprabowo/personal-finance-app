@@ -85,6 +85,19 @@
   color-scheme: dark;
 }
 
+@media (max-width: 639px) {
+  .content { padding-inline: 1rem; }
+  .content :global(.font-mono),
+  .content :global([class*='tabular-nums']) { overflow-wrap: anywhere; }
+  .content :global(.truncate) { overflow-wrap: anywhere; }
+  .content :global(.overflow-x-auto) { -webkit-overflow-scrolling: touch; }
+}
+
+@media (max-width: 359px) {
+  .content { padding-inline: 0.75rem; }
+  .dateFilter > div:first-child > button { font-size: 11px; }
+}
+
 @media (min-width: 640px) {
   .content {
   padding: 0.75rem 2.5rem 2rem;

@@ -11,11 +11,11 @@ import {
   Cell,
   Pie,
   PieChart,
-  ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
+import { ResponsiveChartContainer as ResponsiveContainer } from '@/components/charts/responsive-chart-container';
 import { formatCurrency } from '@/lib/currency';
 import { formatDisplayDate } from '@/lib/dates';
 import {
@@ -130,7 +130,7 @@ export function NetWorthTrendChart({
 
   return (
     <div className={cn('w-full min-w-0', compact ? 'h-24' : 'h-60 sm:h-64')}>
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: compact ? 96 : 240 }}>
         <AreaChart
           data={points}
           margin={compact ? { top: 8, right: 8, left: 8, bottom: 4 } : { top: 10, right: 16, left: 12, bottom: 0 }}
@@ -224,7 +224,7 @@ export function IncomeVsExpenseChart({
 
   return (
     <div className="h-60 w-full min-w-0 sm:h-64">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 240 }}>
         <BarChart data={points} margin={{ top: 10, right: 16, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           <XAxis
@@ -299,7 +299,7 @@ export function AssetAllocationBreakdownChart({
   return (
     <div className="grid min-w-0 gap-4 sm:gap-5 lg:grid-cols-12 lg:items-center">
       <div className="h-56 w-full lg:col-span-5">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 224 }}>
           <PieChart>
             <Pie
               data={items}
@@ -390,7 +390,7 @@ export function ExpenseBreakdownChart({
   return (
     <div className="min-w-0 space-y-4">
       <div className="h-52 w-full min-w-0">
-        <ResponsiveContainer width="100%" height="100%">
+        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 208 }}>
           <BarChart
             data={topForChart}
             layout="vertical"
