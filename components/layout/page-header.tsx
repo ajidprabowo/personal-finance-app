@@ -12,7 +12,7 @@ export function PageHeader({ title, description, action, className }: PageHeader
   return (
     <div
       className={cn(
-        'mb-6 flex flex-col justify-between gap-4 border-b border-line pb-5 sm:flex-row sm:items-end',
+        'mb-6 flex min-w-0 flex-col justify-between gap-4 border-b border-line/80 pb-5 sm:mb-7 sm:flex-row sm:items-end',
         className
       )}
     >
@@ -20,7 +20,7 @@ export function PageHeader({ title, description, action, className }: PageHeader
         <h1 className="text-2xl font-semibold tracking-tight text-ink">{title}</h1>
         <p className="mt-1 text-sm leading-relaxed text-ink-muted">{description}</p>
       </div>
-      {action ? <div className="shrink-0">{action}</div> : null}
+      {action ? <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0 sm:flex-nowrap">{action}</div> : null}
     </div>
   );
 }

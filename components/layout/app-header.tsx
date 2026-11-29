@@ -83,23 +83,23 @@ export function AppHeader() {
   }, [isClient, preferences?.language, preferences?.timezone]);
 
   return (
-    <header className="sticky top-0 z-30 h-14 border-b border-line bg-surface/95 backdrop-blur-md">
-      <div className="mx-auto flex h-full w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-line/80 bg-surface/90 shadow-sm backdrop-blur-xl supports-[backdrop-filter]:bg-surface/80">
+      <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2.5 px-3 py-2 sm:min-h-16 sm:gap-4 sm:px-6 lg:px-8">
         {/* Left: Configurable application name + minimal mark */}
         <Link
           href="/dashboard"
-          className="flex min-w-0 items-center gap-2.5 rounded-lg py-1 pr-2 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent"
+          className="flex min-w-0 items-center gap-2 rounded-xl py-1 pr-1 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary sm:gap-2.5 sm:pr-2"
         >
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-primary text-brand-primary-foreground">
-            <Landmark className="h-4 w-4" aria-hidden="true" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-primary to-brand-accent text-brand-primary-foreground shadow-sm">
+            <Landmark className="h-[18px] w-[18px]" strokeWidth={2.1} aria-hidden="true" />
           </div>
-          <span className="truncate font-display text-sm font-semibold tracking-tight text-ink sm:text-base">
+          <span className="max-w-[min(45vw,15rem)] truncate font-display text-[13px] font-semibold tracking-tight text-ink sm:max-w-none sm:text-base">
             {APP_CONFIG.appName}
           </span>
         </Link>
 
         {/* Right: Greeting, subtle date, and Profile & Settings trigger */}
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           <div className="hidden text-right sm:block">
             <p className="text-xs font-medium text-ink">{greetingText}</p>
             <p className="font-mono text-[11px] text-ink-muted tabular-nums">{currentDateText}</p>
@@ -111,7 +111,7 @@ export function AppHeader() {
             href="/profile"
             aria-label={t('nav.openProfile')}
             className={cn(
-              'flex min-h-[40px] shrink-0 items-center gap-2.5 rounded-full border p-1 pr-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent',
+              'flex min-h-11 shrink-0 items-center gap-2 rounded-full border p-1 pr-2.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/70 sm:gap-2.5 sm:pr-3',
               isProfileActive
                 ? 'border-brand-accent bg-brand-accent-soft text-ink'
                 : 'border-line bg-surface-muted/70 text-ink hover:bg-surface-muted'

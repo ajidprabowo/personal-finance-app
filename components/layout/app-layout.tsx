@@ -9,12 +9,12 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   const { status } = useBootstrap();
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
       <AppHeader />
-      <main className="flex-1 pb-24 sm:pb-28">
+      <main id="main-content" className="min-w-0 flex-1 pb-[calc(5.25rem_+_env(safe-area-inset-bottom))] sm:pb-32">
         {status === 'loading' ? (
           <div
-            className="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6 sm:py-8"
+            className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 sm:py-8"
             aria-busy="true"
             aria-label="Loading local workspace"
           >

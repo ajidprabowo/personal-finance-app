@@ -9,8 +9,8 @@ export interface PageContainerProps {
 
 const MAX_WIDTH_CLASSES = {
   narrow: 'max-w-3xl',
-  default: 'max-w-5xl',
-  wide: 'max-w-6xl',
+  default: 'max-w-6xl',
+  wide: 'max-w-7xl',
 } as const;
 
 export function PageContainer({
@@ -19,7 +19,7 @@ export function PageContainer({
   maxWidth = 'default',
 }: PageContainerProps) {
   return (
-    <div className={cn('mx-auto w-full px-4 py-6 sm:px-6 sm:py-8', MAX_WIDTH_CLASSES[maxWidth], className)}>
+    <div className={cn('mx-auto w-full min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-9', MAX_WIDTH_CLASSES[maxWidth], className)}>
       {children}
     </div>
   );

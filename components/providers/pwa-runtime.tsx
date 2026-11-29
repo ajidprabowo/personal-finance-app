@@ -84,7 +84,7 @@ export function PwaRuntime() {
         </div>
       )}
       {online && (
-        <div className="fixed bottom-4 right-4 z-[90] flex items-center gap-2">
+        <div className="fixed bottom-[calc(5.25rem_+_env(safe-area-inset-bottom))] right-3 z-[90] flex max-w-[calc(100vw-1.5rem)] items-center gap-2 sm:bottom-24 sm:right-6">
           {(installPrompt || iosInstall) && <button type="button" onClick={() => void install()} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 text-xs font-medium text-ink shadow-lg"><Download className="h-4 w-4" /> Install app</button>}
           {updateReady && <div className="flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 text-xs text-ink shadow-lg"><Wifi className="h-4 w-4 text-brand-primary" /> Update available <button type="button" onClick={applyUpdate} className="inline-flex items-center gap-1 rounded-full bg-brand-primary px-3 py-1.5 font-medium text-white"><RefreshCw className="h-3.5 w-3.5" /> Update</button></div>}
         </div>
