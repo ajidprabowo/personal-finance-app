@@ -80,7 +80,7 @@ export function IncomeTrendChart({
 
   return (
     <div className="h-60 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 240 }}>
         <BarChart data={points} margin={{ top: 10, right: 16, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           <XAxis
@@ -143,7 +143,7 @@ export function ExpenseCategoryDonutChart({
 
   return (
     <div className="h-64 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 240 }}>
         <PieChart>
           <Pie
             data={items}
@@ -214,7 +214,7 @@ export function ExpenseTrendSeriesChart({
 
   return (
     <div className="h-64 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 240 }}>
         <BarChart data={points} margin={{ top: 10, right: 16, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           <XAxis
@@ -282,7 +282,7 @@ export function ExpenseCategoryHorizontalChart({
 
   return (
     <div className="h-64 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 240 }}>
         <BarChart
           data={top}
           layout="vertical"
@@ -349,7 +349,7 @@ export function SavingsMonthlyTrendChart({
 
   return (
     <div className="h-64 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 240 }}>
         <BarChart data={points} margin={{ top: 10, right: 16, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           <XAxis
@@ -433,7 +433,7 @@ export function InvestmentActivityHistoryChart({
 
   return (
     <div className="h-60 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 240 }}>
         <BarChart data={points} margin={{ top: 10, right: 16, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           <XAxis
@@ -519,7 +519,7 @@ export function InvestmentValueHistoryChart({
 
   return (
     <div className="h-60 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 240 }}>
         <AreaChart data={points} margin={{ top: 10, right: 16, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           <XAxis
@@ -597,7 +597,7 @@ export function NetWorthAnalyticsTrendChart({
 
   return (
     <div className="h-64 w-full">
-      <ResponsiveContainer width="100%" height="100%">
+      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 360, height: 240 }}>
         <AreaChart data={trend.points} margin={{ top: 10, right: 16, left: 4, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           <XAxis
@@ -657,3 +657,5 @@ export function NetWorthAnalyticsTrendChart({
     </div>
   );
 }
+
+
