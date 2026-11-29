@@ -69,6 +69,7 @@ export function AppHeader() {
     () => false
   );
   const isProfileActive = pathname === '/profile';
+  const isTransactionsPage = pathname === '/transactions';
 
   const greetingText = useMemo(() => {
     if (!isClient) return '\u00A0';
@@ -83,38 +84,40 @@ export function AppHeader() {
   }, [isClient, preferences?.language, preferences?.timezone]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/80 bg-surface/90 shadow-sm backdrop-blur-xl supports-[backdrop-filter]:bg-surface/80">
-      <div className="mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2.5 px-3 py-2 sm:min-h-16 sm:gap-4 sm:px-6 lg:px-8">
+    <header className={cn('sticky top-0 z-40 border-b border-line/80 bg-surface/90 shadow-sm backdrop-blur-xl supports-[backdrop-filter]:bg-surface/80', isTransactionsPage && 'border-white/5 bg-[#090f16]/85 shadow-[0_4px_20px_rgba(0,0,0,0.35)] pt-[env(safe-area-inset-top)] supports-[backdrop-filter]:bg-[#090f16]/85')}>
+      <div className={cn('mx-auto flex min-h-14 w-full max-w-7xl items-center justify-between gap-2.5 px-3 py-2 sm:min-h-16 sm:gap-4 sm:px-6 lg:px-8', isTransactionsPage && 'min-h-16 max-w-none gap-2.5 px-5 py-0 sm:min-h-16 sm:px-5 lg:px-5')}>
         {/* Left: Configurable application name + minimal mark */}
         <Link
           href="/dashboard"
-          className="flex min-w-0 items-center gap-2 rounded-xl py-1 pr-1 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary sm:gap-2.5 sm:pr-2"
+          className={cn('flex min-w-0 items-center gap-2 rounded-xl py-1 pr-1 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary sm:gap-2.5 sm:pr-2', isTransactionsPage && 'gap-2.5 pr-0 sm:pr-0')}
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-primary to-brand-accent text-brand-primary-foreground shadow-sm">
+          <div className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-primary to-brand-accent text-brand-primary-foreground shadow-sm', isTransactionsPage && 'border border-white/10 bg-gradient-to-tr from-[#252a32] to-[#1a2027] text-[#4edea3] shadow-[0_0_14px_rgba(78,222,163,0.2)]')}>
             <Landmark className="h-[18px] w-[18px]" strokeWidth={2.1} aria-hidden="true" />
           </div>
-          <span className="max-w-[min(45vw,15rem)] truncate font-display text-[13px] font-semibold tracking-tight text-ink sm:max-w-none sm:text-base">
+          <span className={cn('max-w-[min(45vw,15rem)] truncate font-display text-[13px] font-semibold tracking-tight text-ink sm:max-w-none sm:text-base', isTransactionsPage && 'max-w-[min(70vw,22rem)] text-[17px] font-bold text-[#dde3ed] sm:text-[17px]')}>
             {APP_CONFIG.appName}
           </span>
         </Link>
 
         {/* Right: Greeting, subtle date, and Profile & Settings trigger */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <div className="hidden text-right sm:block">
+          <div className={cn('hidden text-right sm:block', isTransactionsPage && 'sm:hidden')}>
             <p className="text-xs font-medium text-ink">{greetingText}</p>
             <p className="font-mono text-[11px] text-ink-muted tabular-nums">{currentDateText}</p>
           </div>
 
-          <PrivacyModeToggle />
+          <PrivacyModeToggle reference={isTransactionsPage} />
 
           <Link
             href="/profile"
             aria-label={t('nav.openProfile')}
             className={cn(
               'flex min-h-11 shrink-0 items-center gap-2 rounded-full border p-1 pr-2.5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/70 sm:gap-2.5 sm:pr-3',
-              isProfileActive
-                ? 'border-brand-accent bg-brand-accent-soft text-ink'
-                : 'border-line bg-surface-muted/70 text-ink hover:bg-surface-muted'
+              isTransactionsPage
+                ? 'ml-1 h-9 min-h-9 w-9 justify-center overflow-hidden rounded-xl border-white/10 bg-gradient-to-tr from-surface-muted/90 to-[#252a32] p-0 text-[#4edea3] shadow-sm'
+                : isProfileActive
+                  ? 'border-brand-accent bg-brand-accent-soft text-ink'
+                  : 'border-line bg-surface-muted/70 text-ink hover:bg-surface-muted'
             )}
           >
             <ProfileAvatar
@@ -122,7 +125,7 @@ export function AppHeader() {
               avatarUrl={preferences?.profileAvatar}
               size="sm"
             />
-            <span className="hidden whitespace-nowrap text-xs font-medium sm:inline">
+            <span className={cn('hidden whitespace-nowrap text-xs font-medium sm:inline', isTransactionsPage && 'sm:hidden')}>
               {preferences?.profileName?.trim() || t('nav.profile')}
             </span>
           </Link>

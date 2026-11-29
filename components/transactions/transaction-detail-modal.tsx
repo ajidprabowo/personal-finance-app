@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/ui/modal';
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog';
 import { useNotifications } from '@/hooks/use-notifications';
+import { useBootstrap } from '@/hooks/use-bootstrap';
 import { APP_CONFIG } from '@/lib/config';
 import { formatCurrency } from '@/lib/currency';
 import { formatDisplayDate, formatTimestamp } from '@/lib/dates';
@@ -37,6 +38,7 @@ export function TransactionDetailModal({
 }: TransactionDetailModalProps) {
   const { confirm } = useConfirmDialog();
   const { notifySuccess, notifyError } = useNotifications();
+  const { privacyModeEnabled } = useBootstrap();
   const [deleting, setDeleting] = useState(false);
 
   const tx = item?.transaction;
@@ -47,8 +49,8 @@ export function TransactionDetailModal({
     const approved = await confirm({
       title: isTransfer ? 'Delete Internal Transfer' : 'Delete Transaction',
       description: isTransfer
-        ? `Delete transfer "${tx.description}" (${formatCurrency(tx.amount, tx.currency, numberFormat)})? Both source and destination account balances will be restored.`
-        : `Delete "${tx.description}" (${formatCurrency(tx.amount, tx.currency, numberFormat)})? Account balance will be updated automatically.`,
+        ? `Delete transfer "${tx.description}" (${privacyModeEnabled ? '••••••' : formatCurrency(tx.amount, tx.currency, numberFormat)})? Both source and destination account balances will be restored.`
+        : `Delete "${tx.description}" (${privacyModeEnabled ? '••••••' : formatCurrency(tx.amount, tx.currency, numberFormat)})? Account balance will be updated automatically.`,
       confirmLabel: 'Delete',
       tone: 'danger',
     });
@@ -117,7 +119,7 @@ export function TransactionDetailModal({
               )}
             >
               {tx.type === 'income' ? '+' : tx.type === 'expense' ? '-' : ''}
-              {formatCurrency(tx.amount, tx.currency, numberFormat)}
+              {privacyModeEnabled ? '••••••' : formatCurrency(tx.amount, tx.currency, numberFormat)}
             </p>
           </div>
 

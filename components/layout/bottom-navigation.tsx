@@ -35,17 +35,18 @@ const NAV_I18N_KEYS: Record<string, I18nKey> = {
 export function BottomNavigation() {
   const pathname = usePathname();
   const { t } = useI18n();
+  const isTransactionsPage = pathname === '/transactions';
 
   return (
     <nav
       aria-label="Primary Navigation"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-30 px-0 pb-[env(safe-area-inset-bottom)] sm:bottom-4 sm:px-4 sm:pb-0"
+      className={cn('pointer-events-none fixed inset-x-0 bottom-0 z-30 px-0 pb-[env(safe-area-inset-bottom)] sm:bottom-4 sm:px-4 sm:pb-0', isTransactionsPage && 'sm:bottom-0 sm:px-0 sm:pb-[env(safe-area-inset-bottom)]')}
     >
-      <div className="pointer-events-auto mx-auto grid h-[4.25rem] w-full max-w-3xl grid-cols-5 items-center border-x-0 border-b-0 border-t border-line/90 bg-surface/95 px-1 shadow-[0_-8px_30px_rgb(0_0_0_/_0.14)] backdrop-blur-xl sm:h-[4.5rem] sm:rounded-2xl sm:border sm:px-3 sm:shadow-[var(--shadow-float)]">
+      <div className={cn('pointer-events-auto mx-auto grid h-[4.25rem] w-full max-w-3xl grid-cols-5 items-center border-x-0 border-b-0 border-t border-line/90 bg-surface/95 px-1 shadow-[0_-8px_30px_rgb(0_0_0_/_0.14)] backdrop-blur-xl sm:h-[4.5rem] sm:rounded-2xl sm:border sm:px-3 sm:shadow-[var(--shadow-float)]', isTransactionsPage && 'h-16 max-w-none border-white/5 bg-[#090f16]/90 px-1 shadow-[0_-4px_24px_rgba(0,0,0,0.5)] sm:h-16 sm:rounded-none sm:border-x-0 sm:border-b-0 sm:border-t sm:px-1 sm:shadow-[0_-4px_24px_rgba(0,0,0,0.5)]')}>
         {APP_CONFIG.navigationRoutes.map((item) => {
           const Icon = NAV_ICONS[item.id] ?? LayoutDashboard;
           const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          const isCenterDashboard = item.id === 'dashboard';
+          const isCenterDashboard = !isTransactionsPage && item.id === 'dashboard';
           const labelKey = NAV_I18N_KEYS[item.id];
           const label = labelKey ? t(labelKey) : item.label;
 
@@ -56,7 +57,9 @@ export function BottomNavigation() {
               aria-current={isActive ? 'page' : undefined}
               className={cn(
                 'group flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/70',
-                isActive ? 'text-brand-primary' : 'text-ink-muted hover:bg-surface-muted/70 hover:text-ink'
+                isActive ? 'text-brand-primary' : 'text-ink-muted hover:bg-surface-muted/70 hover:text-ink',
+                isTransactionsPage && 'relative min-h-12 min-w-[56px] gap-0.5 rounded-none px-1 text-[#bbcabf] before:absolute before:inset-x-1/2 before:top-0 before:h-0.5 before:w-0 before:-translate-x-1/2 before:rounded-full before:bg-[#4edea3] before:shadow-[0_0_8px_#4edea3] before:transition-all',
+                isTransactionsPage && isActive && 'text-[#4edea3] before:w-6'
               )}
             >
               {isCenterDashboard ? (
@@ -68,18 +71,19 @@ export function BottomNavigation() {
                       : 'border border-line bg-surface-muted text-ink group-hover:border-brand-primary/40 group-hover:text-brand-primary'
                   )}
                 >
-                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={2.1} aria-hidden="true" />
+                  <Icon className={cn('h-[18px] w-[18px] shrink-0', isTransactionsPage && 'h-[22px] w-[22px]')} strokeWidth={2.1} aria-hidden="true" />
                 </span>
               ) : (
                 <span
                   className={cn(
                     'flex h-8 w-10 items-center justify-center rounded-xl transition-colors',
-                    isActive
+                    !isTransactionsPage && isActive
                       ? 'bg-brand-accent-soft text-brand-accent'
-                      : 'text-ink-muted group-hover:text-ink'
+                      : 'text-ink-muted group-hover:text-ink',
+                    isTransactionsPage && 'h-8 w-14 rounded-none bg-transparent'
                   )}
                 >
-                  <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} aria-hidden="true" />
+                  <Icon className={cn('h-[18px] w-[18px] shrink-0', isTransactionsPage && 'h-[22px] w-[22px]')} strokeWidth={1.9} aria-hidden="true" />
                 </span>
               )}
 
@@ -87,7 +91,8 @@ export function BottomNavigation() {
                 className={cn(
                   'max-w-full truncate whitespace-nowrap text-[10px] leading-tight tracking-tight sm:text-[11px]',
                   isCenterDashboard || isActive ? 'font-semibold' : 'font-medium',
-                  isActive && !isCenterDashboard ? 'text-brand-accent' : ''
+                  isActive && !isCenterDashboard ? 'text-brand-accent' : '',
+                  isTransactionsPage && isActive && 'text-[#4edea3]'
                 )}
               >
                 {label}

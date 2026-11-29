@@ -1,0 +1,90 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&display=swap');
+
+.shell {
+  --color-primary: #4edea3;
+  --color-primary-hover: #6ffbbe;
+  --color-primary-foreground: #003824;
+  --color-secondary: #7bd0ff;
+  --color-accent: #4edea3;
+  --color-accent-soft: #102c31;
+  --color-background: #0e141b;
+  --color-surface: #1a2027;
+  --color-surface-muted: #252a32;
+  --color-text-primary: #dde3ed;
+  --color-text-secondary: #bbcabf;
+  --color-border: #3c4a42;
+  --color-success: #4edea3;
+  --color-warning: #ffb95f;
+  --color-danger: #ffb4ab;
+  --shadow-card: 0 8px 24px -6px rgb(16 185 129 / 16%);
+  --shadow-float: 0 12px 34px rgb(0 0 0 / 28%);
+
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  color-scheme: dark;
+  font-family: Manrope, Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 48rem;
+  padding: 1rem 1.25rem 2rem;
+}
+
+.ambientGlow {
+  pointer-events: none;
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 50%;
+  height: 18rem;
+  width: min(45rem, 100vw);
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, rgb(78 222 163 / 10%), rgb(123 208 255 / 5%), transparent);
+  filter: blur(3rem);
+}
+
+.dateFilter > div:first-child {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.dateFilter > div:first-child > button {
+  min-height: 2rem;
+  flex: 1;
+  justify-content: center;
+  border: 0;
+  font-size: 12px;
+}
+
+.dateFilter > div:first-child > button[aria-pressed='true'] {
+  background: #2f353d;
+  color: #4edea3;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+}
+
+.dateFilter > div:nth-child(2) {
+  padding: 0.65rem 0.25rem 0.25rem;
+}
+
+.dateFilter input[type='date'] {
+  color-scheme: dark;
+}
+
+@media (min-width: 640px) {
+  .content {
+    padding: 1.5rem 2rem 2.5rem;
+  }
+}
