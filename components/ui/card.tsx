@@ -7,16 +7,16 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
 
 const PADDING_CLASSES: Record<NonNullable<CardProps['padding']>, string> = {
   none: '',
-  sm: 'p-4',
-  md: 'p-5',
-  lg: 'p-6',
+  sm: 'p-4 sm:p-5',
+  md: 'p-5 sm:p-6',
+  lg: 'p-6 sm:p-7',
 };
 
 export function Card({ padding = 'md', className, children, ...props }: CardProps) {
   return (
     <div
       className={cn(
-        'rounded-xl border border-line bg-surface text-ink',
+        'rounded-[var(--radius-card)] border border-line bg-gradient-to-b from-surface to-surface-muted/35 text-ink shadow-[var(--shadow-card)]',
         PADDING_CLASSES[padding],
         className
       )}
@@ -33,7 +33,7 @@ export function CardHeader({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('border-b border-line px-5 py-4', className)} {...props}>
+    <div className={cn('border-b border-line px-5 py-4 sm:px-6', className)} {...props}>
       {children}
     </div>
   );
@@ -45,7 +45,7 @@ export function CardContent({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn('p-5', className)} {...props}>
+    <div className={cn('p-5 sm:p-6', className)} {...props}>
       {children}
     </div>
   );

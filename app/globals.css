@@ -2,44 +2,52 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --color-primary: #0f2942;
-  --color-primary-hover: #163a5c;
+  color-scheme: light;
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #4a6fa5;
-  --color-accent: #0d9488;
-  --color-accent-soft: #f0fdfa;
-  --color-background: #f4f6f8;
+  --color-secondary: #5676a9;
+  --color-accent: #0f9d91;
+  --color-accent-soft: #e8f8f5;
+  --color-background: #f3f6fb;
   --color-surface: #ffffff;
-  --color-surface-muted: #f8fafc;
-  --color-text-primary: #111827;
-  --color-text-secondary: #64748b;
-  --color-border: #e2e8f0;
-  --color-success: #16a34a;
-  --color-warning: #d97706;
-  --color-danger: #dc2626;
+  --color-surface-muted: #f7f9fc;
+  --color-text-primary: #142033;
+  --color-text-secondary: #65748a;
+  --color-border: #e1e7f0;
+  --color-success: #16a88a;
+  --color-warning: #e79a32;
+  --color-danger: #e45a68;
+  --shadow-card: 0 8px 28px rgb(24 39 75 / 6%);
+  --shadow-float: 0 18px 50px rgb(11 19 35 / 18%);
+  --radius-card: 1.125rem;
+  --radius-control: 0.75rem;
 }
 
 .dark {
-  --color-primary: #3b82f6;
-  --color-primary-hover: #2563eb;
+  color-scheme: dark;
+  --color-primary: #4c8dff;
+  --color-primary-hover: #71a4ff;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #60a5fa;
-  --color-accent: #2dd4bf;
-  --color-accent-soft: #0f2928;
-  --color-background: #0b111a;
-  --color-surface: #111927;
-  --color-surface-muted: #162133;
-  --color-text-primary: #f1f5f9;
-  --color-text-secondary: #94a3b8;
-  --color-border: #1e293b;
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
-  --color-danger: #ef4444;
+  --color-secondary: #84a8e5;
+  --color-accent: #35c4b2;
+  --color-accent-soft: #102c31;
+  --color-background: #090f1c;
+  --color-surface: #101a2a;
+  --color-surface-muted: #152237;
+  --color-text-primary: #f1f5fb;
+  --color-text-secondary: #9baac0;
+  --color-border: #26354b;
+  --color-success: #43d0aa;
+  --color-warning: #f2b45b;
+  --color-danger: #ff7882;
+  --shadow-card: 0 12px 32px rgb(0 0 0 / 20%);
+  --shadow-float: 0 22px 56px rgb(0 0 0 / 42%);
 }
 
 @theme inline {
-  --font-sans: Arial, Helvetica, ui-sans-serif, system-ui, sans-serif;
-  --font-display: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: Inter, "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
 
   --color-brand-primary: var(--color-primary);
@@ -59,16 +67,118 @@
   --color-status-danger: var(--color-danger);
 }
 
-html,
-body {
-  background-color: var(--color-background);
-  color: var(--color-text-primary);
-  font-family: var(--font-sans);
-}
+@layer base {
+  *,
+  *::before,
+  *::after {
+    border-color: var(--color-border);
+  }
 
-h1,
-h2,
-h3,
-h4 {
-  font-family: var(--font-display);
+  html {
+    min-height: 100%;
+    background: var(--color-background);
+    scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--color-background);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.55;
+    font-feature-settings: "ss01" on, "cv11" on;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--color-text-primary);
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  h1 { font-size: clamp(1.5rem, 2.5vw, 1.875rem); font-weight: 650; line-height: 1.2; }
+  h2 { font-size: 1.125rem; font-weight: 620; line-height: 1.35; }
+  h3 { font-size: 1rem; font-weight: 600; line-height: 1.4; }
+  h4 { font-size: 0.875rem; font-weight: 600; line-height: 1.45; }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-primary) 28%, transparent);
+    color: var(--color-text-primary);
+  }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: var(--color-background); }
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid var(--color-background);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-text-secondary) 34%, transparent);
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--color-text-secondary); }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  thead {
+    color: var(--color-text-secondary);
+  }
+
+  tbody tr:not(:last-child) {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  tbody tr {
+    transition: background-color 140ms ease;
+  }
+
+  .recharts-cartesian-grid line {
+    stroke: var(--color-border);
+  }
+
+  .recharts-cartesian-axis-tick-value,
+  .recharts-legend-item-text {
+    fill: var(--color-text-secondary);
+    color: var(--color-text-secondary);
+    font-family: var(--font-sans);
+  }
+
+  .recharts-tooltip-wrapper .recharts-default-tooltip {
+    border: 1px solid var(--color-border) !important;
+    border-radius: 0.875rem !important;
+    background: var(--color-surface) !important;
+    box-shadow: var(--shadow-float);
+    color: var(--color-text-primary) !important;
+  }
+
+  .dark .bg-white { background-color: var(--color-surface); }
+  .dark :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100) { background-color: var(--color-surface-muted); }
+  .dark :is(.text-slate-900, .text-slate-800, .text-gray-900, .text-gray-800) { color: var(--color-text-primary); }
+  .dark :is(.text-slate-700, .text-slate-600, .text-slate-500, .text-gray-700, .text-gray-600, .text-gray-500) { color: var(--color-text-secondary); }
+  .dark :is(.border-slate-100, .border-slate-200, .border-slate-300, .border-gray-100, .border-gray-200, .border-gray-300) { border-color: var(--color-border); }
 }

@@ -14,21 +14,21 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary-hover border border-transparent',
+    'bg-brand-primary text-brand-primary-foreground hover:bg-brand-primary-hover border border-transparent shadow-sm hover:shadow-md',
   secondary:
-    'bg-surface-muted text-ink border border-line hover:bg-line/40',
+    'bg-surface-muted text-ink border border-line hover:border-brand-primary/30 hover:bg-surface',
   outline:
-    'bg-surface text-ink border border-line hover:bg-surface-muted',
+    'bg-surface text-ink border border-line hover:border-brand-primary/35 hover:bg-surface-muted',
   ghost:
     'bg-transparent text-ink-muted hover:text-ink hover:bg-surface-muted border border-transparent',
   danger:
-    'bg-status-danger text-white hover:opacity-90 border border-transparent',
+    'bg-status-danger text-white hover:brightness-110 border border-transparent shadow-sm',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'h-9 px-3 text-xs',
-  md: 'h-10 px-4 text-sm',
-  lg: 'h-11 px-5 text-sm',
+  sm: 'h-9 px-3.5 text-xs',
+  md: 'h-10.5 px-4.5 text-sm',
+  lg: 'h-12 px-5.5 text-sm',
 };
 
 export function Button({
@@ -46,7 +46,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold tracking-[-0.01em] transition-all duration-150 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/70 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-not-allowed disabled:opacity-50',
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
         className

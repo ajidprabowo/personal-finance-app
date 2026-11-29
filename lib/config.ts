@@ -31,7 +31,7 @@ export const APP_CONFIG = {
   defaultFirstDayOfWeek: 'monday' as const,
   defaultLanguage: 'en' as const,
   defaultTimezone: 'Asia/Jakarta' as const,
-  defaultTheme: 'system' as const,
+  defaultTheme: 'dark' as const,
   defaultFiscalMonthStart: 1,
   supportedCurrencies: [
     { code: 'IDR', name: 'Indonesian Rupiah', symbol: 'Rp', decimals: 0 },

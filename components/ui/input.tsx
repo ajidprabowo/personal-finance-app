@@ -26,15 +26,15 @@ export function Input({
   return (
     <div className="w-full">
       {label ? (
-        <label htmlFor={inputId} className="mb-1.5 block text-xs font-medium text-ink">
+        <label htmlFor={inputId} className="mb-2 block text-xs font-semibold tracking-wide text-ink-muted">
           {label}
         </label>
       ) : null}
       <input
         id={inputId}
         className={cn(
-          'h-10 w-full rounded-lg border bg-surface px-3 text-sm text-ink placeholder:text-ink-muted/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent disabled:cursor-not-allowed disabled:opacity-60',
-          error ? 'border-status-danger' : 'border-line focus:border-brand-accent',
+          'h-11 w-full rounded-xl border bg-surface-muted/70 px-3.5 text-sm text-ink placeholder:text-ink-muted/65 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/35 focus-visible:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-60',
+          error ? 'border-status-danger focus-visible:ring-status-danger/25' : 'border-line focus:border-brand-primary',
           className
         )}
         {...props}
