@@ -376,7 +376,7 @@ export function BudgetView() {
         />
         <div className="space-y-6">
           {/* Month Selector & Quick Status Bar */}
-          <Card className="p-4">
+          <Card className="border-brand-primary/20 bg-gradient-to-r from-brand-primary/5 to-transparent p-4">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-2">
                 <Button
@@ -596,7 +596,7 @@ export function BudgetView() {
 
               {/* Monthly Overview KPI Cards */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <Card className="p-4">
+                <Card className="border-brand-primary/25 bg-gradient-to-br from-brand-primary/10 to-transparent p-4">
                   <p className="text-xs font-medium text-ink-muted">Total Monthly Budget</p>
                   <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink">
                     {formatCurrency(snapshot.summary.totalBudget, baseCurrency, numberFormat)}
@@ -613,7 +613,7 @@ export function BudgetView() {
                   </p>
                 </Card>
 
-                <Card className="p-4">
+                <Card className="border-status-danger/20 bg-gradient-to-br from-status-danger/5 to-transparent p-4">
                   <p className="text-xs font-medium text-ink-muted">Actual Budgeted Spending</p>
                   <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink">
                     {formatCurrency(
@@ -632,7 +632,7 @@ export function BudgetView() {
                   </p>
                 </Card>
 
-                <Card className="p-4">
+                <Card className="border-brand-accent/20 bg-gradient-to-br from-brand-accent/5 to-transparent p-4">
                   <p className="text-xs font-medium text-ink-muted">Remaining Budget</p>
                   <p
                     className={cn(
@@ -656,7 +656,7 @@ export function BudgetView() {
                   </p>
                 </Card>
 
-                <Card className="p-4">
+                <Card className="border-status-warning/20 bg-gradient-to-br from-status-warning/5 to-transparent p-4">
                   <p className="text-xs font-medium text-ink-muted">Budget Utilization</p>
                   <p
                     className={cn(
@@ -918,7 +918,14 @@ export function BudgetView() {
                       return (
                         <div
                           key={item.budget.id}
-                          className="rounded-xl border border-line bg-surface p-4 transition-colors hover:border-line/80"
+                          className={cn(
+                            'rounded-2xl border bg-surface p-4 shadow-sm transition-colors hover:border-line/80',
+                            item.status === 'over_budget'
+                              ? 'border-status-danger/30'
+                              : item.status === 'near_limit'
+                                ? 'border-status-warning/25'
+                                : 'border-line'
+                          )}
                         >
                           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                             <div className="space-y-1">
@@ -1061,7 +1068,7 @@ export function BudgetView() {
                             </div>
                           </div>
 
-                          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-muted">
+                          <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-surface-muted ring-1 ring-inset ring-line/60">
                             <div
                               className={cn('h-full rounded-full transition-all', meta.barClass)}
                               style={{ width: `${barPct}%` }}

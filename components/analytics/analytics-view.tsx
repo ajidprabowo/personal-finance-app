@@ -360,17 +360,17 @@ export function AnalyticsView() {
             ) : null}
 
             {/* Section View Switcher */}
-            <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
+            <div className="mt-4 flex flex-nowrap items-center gap-1.5 overflow-x-auto border-t border-line pt-3">
               {SECTION_TABS.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id)}
                   className={cn(
-                    'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
+                    'min-h-10 shrink-0 whitespace-nowrap rounded-xl px-4 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent',
                     activeTab === tab.id
-                      ? 'bg-brand-primary text-brand-primary-foreground'
-                      : 'border border-line bg-surface-muted text-ink-muted hover:text-ink'
+                      ? 'bg-brand-primary text-brand-primary-foreground shadow-sm'
+                      : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
                   )}
                 >
                   {tab.label}
@@ -422,7 +422,7 @@ export function AnalyticsView() {
 
               {/* 1. Financial Overview Strip */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-                <Card className="p-4">
+                <Card className="border-status-success/20 bg-gradient-to-br from-status-success/5 to-transparent p-4">
                   <p className="text-xs font-medium text-ink-muted">Period Income</p>
                   <p className="mt-1.5 font-mono text-xl font-bold tabular-nums text-status-success">
                     {formatCurrency(snapshot.overview.totalIncome, baseCurrency, numberFormat)}
@@ -433,7 +433,7 @@ export function AnalyticsView() {
                   </p>
                 </Card>
 
-                <Card className="p-4">
+                <Card className="border-status-danger/20 bg-gradient-to-br from-status-danger/5 to-transparent p-4">
                   <p className="text-xs font-medium text-ink-muted">Period Expenses</p>
                   <p className="mt-1.5 font-mono text-xl font-bold tabular-nums text-ink">
                     {formatCurrency(snapshot.overview.totalExpenses, baseCurrency, numberFormat)}
@@ -448,7 +448,7 @@ export function AnalyticsView() {
                   </p>
                 </Card>
 
-                <Card className="p-4">
+                <Card className="border-brand-primary/20 bg-gradient-to-br from-brand-primary/5 to-transparent p-4">
                   <p className="text-xs font-medium text-ink-muted">Net Savings &amp; Rate</p>
                   <p
                     className={cn(
@@ -466,7 +466,7 @@ export function AnalyticsView() {
                   </p>
                 </Card>
 
-                <Card className="p-4">
+                <Card className="border-brand-secondary/20 bg-gradient-to-br from-brand-secondary/5 to-transparent p-4">
                   <p className="text-xs font-medium text-ink-muted">Filtered Portfolio</p>
                   <p className="mt-1.5 font-mono text-xl font-bold tabular-nums text-ink">
                     {formatCurrency(snapshot.overview.investmentValue, baseCurrency, numberFormat)}
@@ -477,7 +477,7 @@ export function AnalyticsView() {
                   </p>
                 </Card>
 
-                <Card className="p-4">
+                <Card className="border-brand-accent/20 bg-gradient-to-br from-brand-accent/5 to-transparent p-4">
                   <p className="text-xs font-medium text-ink-muted">Consolidated Net Worth</p>
                   <p className="mt-1.5 font-mono text-xl font-bold tabular-nums text-ink">
                     {formatCurrency(snapshot.overview.netWorth, baseCurrency, numberFormat)}

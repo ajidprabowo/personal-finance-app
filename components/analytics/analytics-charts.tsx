@@ -36,14 +36,14 @@ import type { MonthlySavingsPoint } from '@/services/savings-analytics.service';
 import type { DateFormatPreference, NumberFormatPreference } from '@/types/entities';
 
 const CHART_PALETTE = [
-  '#0f2942',
-  '#0d9488',
-  '#4a6fa5',
-  '#d97706',
-  '#2563eb',
-  '#16a34a',
-  '#7c3aed',
-  '#dc2626',
+  'var(--color-primary)',
+  'var(--color-accent)',
+  'var(--color-secondary)',
+  'var(--color-warning)',
+  '#67a4ff',
+  'var(--color-success)',
+  '#b49aff',
+  'var(--color-danger)',
 ];
 
 export function IncomeTrendChart({
@@ -99,7 +99,7 @@ export function IncomeTrendChart({
               );
             }}
           />
-          <Bar dataKey="amount" name="Income" fill="#16a34a" radius={[4, 4, 0, 0]} maxBarSize={28} />
+          <Bar dataKey="amount" name="Income" fill="var(--color-success)" radius={[6, 6, 0, 0]} maxBarSize={28} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -234,7 +234,7 @@ export function ExpenseTrendSeriesChart({
           <Bar
             dataKey="amount"
             name="Expenses"
-            fill="#d97706"
+            fill="var(--color-warning)"
             radius={[4, 4, 0, 0]}
             maxBarSize={26}
           />
@@ -304,7 +304,7 @@ export function ExpenseCategoryHorizontalChart({
               );
             }}
           />
-          <Bar dataKey="amount" fill="#0f2942" radius={[0, 4, 4, 0]} maxBarSize={20} />
+          <Bar dataKey="amount" fill="var(--color-primary)" radius={[0, 6, 6, 0]} maxBarSize={20} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -373,18 +373,18 @@ export function SavingsMonthlyTrendChart({
             }}
           />
           <Legend wrapperStyle={{ fontSize: '12px' }} />
-          <Bar dataKey="income" name="Income" fill="#16a34a" radius={[4, 4, 0, 0]} maxBarSize={22} />
+          <Bar dataKey="income" name="Income" fill="var(--color-success)" radius={[5, 5, 0, 0]} maxBarSize={22} />
           <Bar
             dataKey="expenses"
             name="Expenses"
-            fill="#d97706"
+            fill="var(--color-danger)"
             radius={[4, 4, 0, 0]}
             maxBarSize={22}
           />
           <Bar
             dataKey="savings"
             name="Net Savings"
-            fill="#0d9488"
+            fill="var(--color-accent)"
             radius={[4, 4, 0, 0]}
             maxBarSize={22}
           />
@@ -458,15 +458,15 @@ export function InvestmentActivityHistoryChart({
           <Bar
             dataKey="contributions"
             name="Contributions"
-            fill="#0d9488"
+            fill="var(--color-accent)"
             radius={[4, 4, 0, 0]}
             maxBarSize={22}
           />
-          <Bar dataKey="buys" name="Buys" fill="#0f2942" radius={[4, 4, 0, 0]} maxBarSize={22} />
+          <Bar dataKey="buys" name="Buys" fill="var(--color-primary)" radius={[5, 5, 0, 0]} maxBarSize={22} />
           <Bar
             dataKey="dividendsAndInterest"
             name="Dividends/Int"
-            fill="#16a34a"
+            fill="var(--color-success)"
             radius={[4, 4, 0, 0]}
             maxBarSize={22}
           />
@@ -543,9 +543,9 @@ export function InvestmentValueHistoryChart({
             type="monotone"
             dataKey="portfolioValue"
             name="Portfolio Value"
-            stroke="#4a6fa5"
+            stroke="var(--color-primary)"
             strokeWidth={2}
-            fill="#4a6fa5"
+            fill="var(--color-primary)"
             fillOpacity={0.14}
             dot={{ r: 3, fill: 'var(--color-surface)' }}
           />
@@ -624,9 +624,9 @@ export function NetWorthAnalyticsTrendChart({
             type="monotone"
             dataKey="netWorth"
             name="Net Worth"
-            stroke="#0f2942"
+            stroke="var(--color-primary)"
             strokeWidth={2}
-            fill="#0f2942"
+            fill="var(--color-primary)"
             fillOpacity={0.12}
             dot={{ r: 3, fill: 'var(--color-surface)' }}
           />
