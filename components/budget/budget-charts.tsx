@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { formatCurrency } from '@/lib/currency';
-import { formatCompactFinancialAxis, formatSensitiveNumber } from '@/lib/privacy-mode';
+import { formatCompactFinancialAxis, formatPrivacySensitiveText, formatSensitiveNumber } from '@/lib/privacy-mode';
 import type { ComputedBudgetItem } from '@/services/budget-calculation.service';
 import type { BudgetMonthHistoryItem } from '@/services/budget.service';
 import type { NumberFormatPreference } from '@/types/entities';
@@ -21,10 +21,12 @@ export function BudgetVsActualComparisonChart({
   items,
   baseCurrency,
   numberFormat,
+  privacyModeEnabled = false,
 }: {
   items: ComputedBudgetItem[];
   baseCurrency: string;
   numberFormat: NumberFormatPreference;
+  privacyModeEnabled?: boolean;
 }) {
   const chartData = items
     .filter((i) => i.convertedAvailableBudget !== null && i.convertedActualAmount !== null)
@@ -74,10 +76,10 @@ export function BudgetVsActualComparisonChart({
                 <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-sm">
                   <p className="font-semibold text-ink">{row.fullName}</p>
                   <p className="mt-1 font-mono tabular-nums text-ink-muted">
-                    Available Budget: {formatCurrency(row.budget, baseCurrency, numberFormat)}
+                    Available Budget: {formatPrivacySensitiveText(formatCurrency(row.budget, baseCurrency, numberFormat))}
                   </p>
                   <p className="font-mono tabular-nums text-ink">
-                    Actual Spending: {formatCurrency(row.actual, baseCurrency, numberFormat)}
+                    Actual Spending: {formatPrivacySensitiveText(formatCurrency(row.actual, baseCurrency, numberFormat))}
                   </p>
                   <p className="mt-0.5 text-[11px] font-medium text-brand-primary">
                     Utilization:{' '}
@@ -93,16 +95,18 @@ export function BudgetVsActualComparisonChart({
           <Bar
             dataKey="budget"
             name="Available Budget"
-            fill="#4a6fa5"
+            fill="#7bd0ff"
             radius={[4, 4, 0, 0]}
             maxBarSize={28}
+            hide={privacyModeEnabled}
           />
           <Bar
             dataKey="actual"
             name="Actual Spending"
-            fill="#0d9488"
+            fill="#4edea3"
             radius={[4, 4, 0, 0]}
             maxBarSize={28}
+            hide={privacyModeEnabled}
           />
         </BarChart>
       </ResponsiveContainer>
@@ -114,10 +118,12 @@ export function BudgetHistoryTrendChart({
   history,
   baseCurrency,
   numberFormat,
+  privacyModeEnabled = false,
 }: {
   history: BudgetMonthHistoryItem[];
   baseCurrency: string;
   numberFormat: NumberFormatPreference;
+  privacyModeEnabled?: boolean;
 }) {
   const chronological = [...history]
     .reverse()
@@ -158,15 +164,15 @@ export function BudgetHistoryTrendChart({
                 <div className="rounded-lg border border-line bg-surface px-3 py-2 text-xs shadow-sm">
                   <p className="font-semibold text-ink">{row.label}</p>
                   <p className="mt-1 font-mono tabular-nums text-ink-muted">
-                    Total Budget: {formatCurrency(row.totalBudget, baseCurrency, numberFormat)}
+                    Total Budget: {formatPrivacySensitiveText(formatCurrency(row.totalBudget, baseCurrency, numberFormat))}
                   </p>
                   <p className="font-mono tabular-nums text-ink">
                     Budgeted Actual:{' '}
-                    {formatCurrency(row.totalActualBudgetedExpenses, baseCurrency, numberFormat)}
+                    {formatPrivacySensitiveText(formatCurrency(row.totalActualBudgetedExpenses, baseCurrency, numberFormat))}
                   </p>
                   <p className="font-mono tabular-nums text-ink-muted">
                     All Expenses:{' '}
-                    {formatCurrency(row.totalAllMonthExpenses, baseCurrency, numberFormat)}
+                    {formatPrivacySensitiveText(formatCurrency(row.totalAllMonthExpenses, baseCurrency, numberFormat))}
                   </p>
                 </div>
               );
@@ -176,16 +182,18 @@ export function BudgetHistoryTrendChart({
           <Bar
             dataKey="totalBudget"
             name="Total Monthly Budget"
-            fill="#0f2942"
+            fill="#7bd0ff"
             radius={[4, 4, 0, 0]}
             maxBarSize={28}
+            hide={privacyModeEnabled}
           />
           <Bar
             dataKey="totalActualBudgetedExpenses"
             name="Actual Budgeted Expenses"
-            fill="#d97706"
+            fill="#4edea3"
             radius={[4, 4, 0, 0]}
             maxBarSize={28}
+            hide={privacyModeEnabled}
           />
         </BarChart>
       </ResponsiveContainer>

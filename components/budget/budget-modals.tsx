@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { Select } from '@/components/ui/select';
 import { formatCurrency } from '@/lib/currency';
+import { formatPrivacySensitiveText } from '@/lib/privacy-mode';
 import { normalizeErrorMessage } from '@/lib/errors';
 
 const BUDGET_CURRENCY_CODES = ['IDR', 'USD', 'SGD', 'EUR', 'GBP', 'JPY', 'AUD'] as const;
@@ -27,6 +28,10 @@ import type {
   Category,
   NumberFormatPreference,
 } from '@/types/entities';
+
+function formatBudgetCurrency(amount: number, currency: string, numberFormat?: NumberFormatPreference): string {
+  return formatPrivacySensitiveText(formatCurrency(amount, currency, numberFormat));
+}
 
 export function CategoryBudgetModal({
   open,
@@ -102,7 +107,7 @@ export function CategoryBudgetModal({
 
     if (projectedOverAllocation !== null && !confirmOverAllocation) {
       setOverAllocationWarning(
-        `Saving this category budget exceeds your ${periodLabel} Monthly Plan by ${formatCurrency(
+        `Saving this category budget exceeds your ${periodLabel} Monthly Plan by ${formatBudgetCurrency(
           projectedOverAllocation,
           allocationStatus.currency,
           numberFormat
@@ -233,7 +238,7 @@ export function CategoryBudgetModal({
                 <p className="font-semibold text-status-warning">Monthly Plan Over-Allocation</p>
                 <p className="leading-relaxed text-ink-muted">
                   {overAllocationWarning ||
-                    `Total category allocations will exceed your ${periodLabel} Monthly Plan by ${formatCurrency(
+                    `Total category allocations will exceed your ${periodLabel} Monthly Plan by ${formatBudgetCurrency(
                       projectedOverAllocation ?? 0,
                       allocationStatus.currency,
                       numberFormat
@@ -421,7 +426,7 @@ export function BatchBudgetModal({
             Selected categories: <strong className="text-ink">{selectedEntries.length}</strong>
           </span>
           <span className="font-mono font-semibold tabular-nums text-ink">
-            Batch Total: {formatCurrency(batchTotal, baseCurrency, numberFormat)}
+            Batch Total: {formatBudgetCurrency(batchTotal, baseCurrency, numberFormat)}
           </span>
         </div>
 
@@ -429,7 +434,7 @@ export function BatchBudgetModal({
           <div className="rounded-lg border border-status-warning/40 bg-status-warning/10 p-3 text-xs text-ink">
             <p className="font-semibold text-status-warning">
               Exceeds {periodLabel} Monthly Plan by{' '}
-              {formatCurrency(overBy, allocationStatus.currency, numberFormat)}
+              {formatBudgetCurrency(overBy, allocationStatus.currency, numberFormat)}
             </p>
             <label className="mt-2 flex cursor-pointer items-center gap-2 font-medium text-ink">
               <input
@@ -563,7 +568,7 @@ export function MonthlyPlanModal({
         <div className="rounded-lg border border-line bg-surface-muted p-3 text-xs text-ink-muted">
           Currently allocated across active category budgets:{' '}
           <span className="font-mono font-semibold text-ink">
-            {formatCurrency(allocationStatus.allocatedBaseLimits, baseCurrency, numberFormat)}
+            {formatBudgetCurrency(allocationStatus.allocatedBaseLimits, baseCurrency, numberFormat)}
           </span>
         </div>
 
@@ -591,7 +596,7 @@ export function MonthlyPlanModal({
             <p className="font-semibold text-status-warning">Existing Category Allocations Exceed Plan</p>
             <p className="mt-1 leading-relaxed text-ink-muted">
               Current category budgets exceed this ceiling by{' '}
-              {formatCurrency(
+              {formatBudgetCurrency(
                 allocationStatus.allocatedBaseLimits - parsedTotal,
                 baseCurrency,
                 numberFormat

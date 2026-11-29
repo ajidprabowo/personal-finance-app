@@ -49,10 +49,11 @@ import { useI18n } from '@/hooks/use-i18n';
 import { useNotifications } from '@/hooks/use-notifications';
 import { APP_CONFIG } from '@/lib/config';
 import { formatCurrency } from '@/lib/currency';
-import { formatSensitiveNumber, formatSensitiveSignedNumber } from '@/lib/privacy-mode';
+import { formatPrivacySensitiveText, formatSensitiveNumber, formatSensitiveSignedNumber } from '@/lib/privacy-mode';
 import { getTodayInTimezone } from '@/lib/dates';
 import { normalizeErrorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
+import styles from '@/components/budget/budget-reference.module.css';
 import {
   dismissBudgetAlert,
   reactivateBudgetAlert,
@@ -89,6 +90,10 @@ const STATUS_FILTER_OPTIONS: Array<{ value: BudgetStatusFilter; label: string }>
   { value: 'inactive', label: 'Deactivated' },
 ];
 
+function formatBudgetCurrency(amount: number, currency: string, numberFormat?: Parameters<typeof formatCurrency>[2]): string {
+  return formatPrivacySensitiveText(formatCurrency(amount, currency, numberFormat));
+}
+
 function statusBadgeMeta(item: ComputedBudgetItem): {
   label: string;
   badgeClass: string;
@@ -123,7 +128,7 @@ function statusBadgeMeta(item: ComputedBudgetItem): {
 }
 
 export function BudgetView() {
-  const { preferences } = useBootstrap();
+  const { preferences, privacyModeEnabled } = useBootstrap();
   const { t } = useI18n();
   const { notifySuccess, notifyError } = useNotifications();
   const timezone = preferences?.timezone ?? APP_CONFIG.defaultTimezone;
@@ -326,7 +331,7 @@ export function BudgetView() {
 
   return (
     <AppLayout>
-      <PageContainer maxWidth="wide">
+      <PageContainer maxWidth="wide" className={styles.budgetPage}>
         <PageHeader
           title={t('page.budget.title')}
           description={t('page.budget.description')}
@@ -533,7 +538,7 @@ export function BudgetView() {
                                 <p className="mt-0.5 text-ink-muted">
                                   Spent{' '}
                                   <span className="font-mono font-medium text-ink">
-                                    {formatCurrency(
+                                    {formatBudgetCurrency(
                                       alert.actualAmount,
                                       alert.currency,
                                       numberFormat
@@ -541,7 +546,7 @@ export function BudgetView() {
                                   </span>{' '}
                                   of{' '}
                                   <span className="font-mono font-medium text-ink">
-                                    {formatCurrency(
+                                    {formatBudgetCurrency(
                                       alert.budgetAmount,
                                       alert.currency,
                                       numberFormat
@@ -599,12 +604,12 @@ export function BudgetView() {
                 <Card className="border-brand-primary/25 bg-gradient-to-br from-brand-primary/10 to-transparent p-4">
                   <p className="text-xs font-medium text-ink-muted">Total Monthly Budget</p>
                   <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink">
-                    {formatCurrency(snapshot.summary.totalBudget, baseCurrency, numberFormat)}
+                    {formatBudgetCurrency(snapshot.summary.totalBudget, baseCurrency, numberFormat)}
                   </p>
                   <p className="mt-1 text-[11px] text-ink-muted">
-                    Base {formatCurrency(snapshot.summary.totalBaseLimit, baseCurrency, numberFormat)}
+                    Base {formatBudgetCurrency(snapshot.summary.totalBaseLimit, baseCurrency, numberFormat)}
                     {snapshot.summary.totalRollover > 0
-                      ? ` + ${formatCurrency(
+                      ? ` + ${formatBudgetCurrency(
                           snapshot.summary.totalRollover,
                           baseCurrency,
                           numberFormat
@@ -616,7 +621,7 @@ export function BudgetView() {
                 <Card className="border-status-danger/20 bg-gradient-to-br from-status-danger/5 to-transparent p-4">
                   <p className="text-xs font-medium text-ink-muted">Actual Budgeted Spending</p>
                   <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink">
-                    {formatCurrency(
+                    {formatBudgetCurrency(
                       snapshot.summary.totalActualBudgetedExpenses,
                       baseCurrency,
                       numberFormat
@@ -624,7 +629,7 @@ export function BudgetView() {
                   </p>
                   <p className="mt-1 text-[11px] text-ink-muted">
                     Total month expenses:{' '}
-                    {formatCurrency(
+                    {formatBudgetCurrency(
                       snapshot.summary.totalAllMonthExpenses,
                       baseCurrency,
                       numberFormat
@@ -643,7 +648,7 @@ export function BudgetView() {
                     )}
                   >
                     {snapshot.summary.remainingBudget < 0 ? '-' : ''}
-                    {formatCurrency(
+                    {formatBudgetCurrency(
                       Math.abs(snapshot.summary.remainingBudget),
                       baseCurrency,
                       numberFormat
@@ -708,7 +713,7 @@ export function BudgetView() {
                         <div className="rounded-lg border border-line bg-surface-muted/50 p-2.5">
                           <p className="text-ink-muted">Planned Cap</p>
                           <p className="mt-1 font-mono font-semibold text-ink">
-                            {formatCurrency(
+                            {formatBudgetCurrency(
                               snapshot.allocationStatus.plannedTotalBudget,
                               snapshot.allocationStatus.currency,
                               numberFormat
@@ -718,7 +723,7 @@ export function BudgetView() {
                         <div className="rounded-lg border border-line bg-surface-muted/50 p-2.5">
                           <p className="text-ink-muted">Allocated</p>
                           <p className="mt-1 font-mono font-semibold text-ink">
-                            {formatCurrency(
+                            {formatBudgetCurrency(
                               snapshot.allocationStatus.allocatedBaseLimits,
                               snapshot.allocationStatus.currency,
                               numberFormat
@@ -739,7 +744,7 @@ export function BudgetView() {
                                 : 'text-status-success'
                             )}
                           >
-                            {formatCurrency(
+                            {formatBudgetCurrency(
                               Math.abs(snapshot.allocationStatus.unallocatedAmount ?? 0),
                               snapshot.allocationStatus.currency,
                               numberFormat
@@ -769,7 +774,7 @@ export function BudgetView() {
                         <p className="flex items-center gap-1.5 text-xs font-medium text-status-danger">
                           <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                           Category limits exceed your monthly plan by{' '}
-                          {formatCurrency(
+                          {formatBudgetCurrency(
                             snapshot.allocationStatus.overAllocatedBy,
                             snapshot.allocationStatus.currency,
                             numberFormat
@@ -783,7 +788,7 @@ export function BudgetView() {
                       No monthly spending cap configured for {snapshot.periodLabel}. Your active
                       category budgets currently total{' '}
                       <span className="font-mono font-semibold text-ink">
-                        {formatCurrency(
+                        {formatBudgetCurrency(
                           snapshot.allocationStatus.allocatedBaseLimits,
                           baseCurrency,
                           numberFormat
@@ -822,7 +827,7 @@ export function BudgetView() {
                     <div className="rounded-lg border border-line bg-surface-muted/50 p-3">
                       <p className="text-ink-muted">Rolled Into {snapshot.periodLabel}</p>
                       <p className="mt-1 font-mono text-sm font-semibold text-ink">
-                        {formatCurrency(snapshot.summary.totalRollover, baseCurrency, numberFormat)}
+                        {formatBudgetCurrency(snapshot.summary.totalRollover, baseCurrency, numberFormat)}
                       </p>
                     </div>
                     <div className="rounded-lg border border-line bg-surface-muted/50 p-3">
@@ -902,7 +907,7 @@ export function BudgetView() {
                     />
                   </div>
                 ) : (
-                  <div className="mt-5 space-y-3">
+                  <div className="mt-5 grid grid-cols-1 gap-3 xl:grid-cols-2">
                     {snapshot.items.map((item) => {
                       const meta = statusBadgeMeta(item);
                       const barPct =
@@ -955,14 +960,14 @@ export function BudgetView() {
                               <p className="text-xs text-ink-muted">
                                 Base Limit:{' '}
                                 <span className="font-mono text-ink">
-                                  {formatCurrency(item.baseLimit, item.currency, numberFormat)}
+                                  {formatBudgetCurrency(item.baseLimit, item.currency, numberFormat)}
                                 </span>
                                 {item.rolloverAmount > 0 ? (
                                   <>
                                     {' '}
                                     + Rollover:{' '}
                                     <span className="font-mono text-status-success">
-                                      {formatCurrency(
+                                      {formatBudgetCurrency(
                                         item.rolloverAmount,
                                         item.currency,
                                         numberFormat
@@ -970,7 +975,7 @@ export function BudgetView() {
                                     </span>{' '}
                                     = Available:{' '}
                                     <span className="font-mono font-medium text-ink">
-                                      {formatCurrency(
+                                      {formatBudgetCurrency(
                                         item.availableBudget,
                                         item.currency,
                                         numberFormat
@@ -987,10 +992,10 @@ export function BudgetView() {
                             <div className="flex flex-wrap items-center gap-4">
                               <div className="text-left lg:text-right">
                                 <p className="font-mono text-sm font-semibold tabular-nums text-ink">
-                                  {formatCurrency(item.actualAmount, item.currency, numberFormat)}{' '}
+                                  {formatBudgetCurrency(item.actualAmount, item.currency, numberFormat)}{' '}
                                   <span className="text-xs font-normal text-ink-muted">
                                     /{' '}
-                                    {formatCurrency(
+                                    {formatBudgetCurrency(
                                       item.availableBudget,
                                       item.currency,
                                       numberFormat
@@ -1006,12 +1011,12 @@ export function BudgetView() {
                                   )}
                                 >
                                   {item.remainingAmount < 0
-                                    ? `Overspent by ${formatCurrency(
+                                    ? `Overspent by ${formatBudgetCurrency(
                                         Math.abs(item.remainingAmount),
                                         item.currency,
                                         numberFormat
                                       )}`
-                                    : `${formatCurrency(
+                                    : `${formatBudgetCurrency(
                                         item.remainingAmount,
                                         item.currency,
                                         numberFormat
@@ -1111,7 +1116,7 @@ export function BudgetView() {
                         <div>
                           <p className="text-xs font-semibold text-ink">{u.categoryName}</p>
                           <p className="mt-0.5 font-mono text-xs text-ink-muted">
-                            {formatCurrency(u.actualAmount, u.currency, numberFormat)} ·{' '}
+                            {formatBudgetCurrency(u.actualAmount, u.currency, numberFormat)} ·{' '}
                             {u.transactionCount} tx
                           </p>
                         </div>
@@ -1138,7 +1143,7 @@ export function BudgetView() {
               <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                 <Card className="p-5">
                   <h2 className="text-sm font-semibold text-ink">
-                    Budget vs. Actual · {snapshot.periodLabel}
+                    Budget Projection · {snapshot.periodLabel}
                   </h2>
                   <p className="mt-0.5 text-xs text-ink-muted">
                     Available budget (base + rollover) compared with actual category expenses in{' '}
@@ -1149,6 +1154,7 @@ export function BudgetView() {
                       items={snapshot.allActiveItems}
                       baseCurrency={baseCurrency}
                       numberFormat={numberFormat}
+                      privacyModeEnabled={privacyModeEnabled}
                     />
                   </div>
                 </Card>
@@ -1165,6 +1171,7 @@ export function BudgetView() {
                       history={snapshot.history}
                       baseCurrency={baseCurrency}
                       numberFormat={numberFormat}
+                      privacyModeEnabled={privacyModeEnabled}
                     />
                   </div>
                 </Card>
@@ -1233,17 +1240,17 @@ export function BudgetView() {
                               {row.activeBudgetCount}
                             </td>
                             <td className="py-2.5 pr-4 font-mono tabular-nums text-ink">
-                              {formatCurrency(row.totalBudget, baseCurrency, numberFormat)}
+                              {formatBudgetCurrency(row.totalBudget, baseCurrency, numberFormat)}
                             </td>
                             <td className="py-2.5 pr-4 font-mono tabular-nums text-ink">
-                              {formatCurrency(
+                              {formatBudgetCurrency(
                                 row.totalActualBudgetedExpenses,
                                 baseCurrency,
                                 numberFormat
                               )}
                             </td>
                             <td className="py-2.5 pr-4 font-mono tabular-nums text-ink-muted">
-                              {formatCurrency(row.totalAllMonthExpenses, baseCurrency, numberFormat)}
+                              {formatBudgetCurrency(row.totalAllMonthExpenses, baseCurrency, numberFormat)}
                             </td>
                             <td className="py-2.5 pr-4 font-mono tabular-nums text-ink">
                               {row.utilizationPct !== null
@@ -1276,7 +1283,7 @@ export function BudgetView() {
                       <div className="rounded-lg border border-line bg-surface-muted/40 p-3 text-xs">
                         <p className="text-ink-muted">Current vs. Previous Total Budget</p>
                         <p className="mt-1 font-mono text-sm font-semibold text-ink">
-                          {formatCurrency(
+                          {formatBudgetCurrency(
                             snapshot.monthComparison.currentTotalBudget,
                             baseCurrency,
                             numberFormat
@@ -1285,7 +1292,7 @@ export function BudgetView() {
                         <p className="mt-0.5 text-ink-muted">
                           Prior ({snapshot.monthComparison.previousPeriodKey}):{' '}
                           {snapshot.monthComparison.previousTotalBudget !== null
-                            ? formatCurrency(
+                            ? formatBudgetCurrency(
                                 snapshot.monthComparison.previousTotalBudget,
                                 baseCurrency,
                                 numberFormat
@@ -1297,7 +1304,7 @@ export function BudgetView() {
                       <div className="rounded-lg border border-line bg-surface-muted/40 p-3 text-xs">
                         <p className="text-ink-muted">Budgeted Actual Variance</p>
                         <p className="mt-1 font-mono text-sm font-semibold text-ink">
-                          {formatCurrency(
+                          {formatBudgetCurrency(
                             snapshot.monthComparison.currentActual,
                             baseCurrency,
                             numberFormat
@@ -1319,7 +1326,7 @@ export function BudgetView() {
                                 <ArrowDownRight className="h-3 w-3" />
                               )}
                               {snapshot.monthComparison.actualChangeAbs >= 0 ? '+' : ''}
-                              {formatCurrency(
+                              {formatBudgetCurrency(
                                 snapshot.monthComparison.actualChangeAbs,
                                 baseCurrency,
                                 numberFormat
@@ -1363,10 +1370,10 @@ export function BudgetView() {
                               <tr key={v.categoryId}>
                                 <td className="py-2 pr-4 font-medium text-ink">{v.categoryName}</td>
                                 <td className="py-2 pr-4 font-mono tabular-nums text-ink-muted">
-                                  {formatCurrency(v.previousActual, v.currency, numberFormat)}
+                                  {formatBudgetCurrency(v.previousActual, v.currency, numberFormat)}
                                 </td>
                                 <td className="py-2 pr-4 font-mono tabular-nums text-ink">
-                                  {formatCurrency(v.currentActual, v.currency, numberFormat)}
+                                  {formatBudgetCurrency(v.currentActual, v.currency, numberFormat)}
                                 </td>
                                 <td
                                   className={cn(
@@ -1379,14 +1386,14 @@ export function BudgetView() {
                                   )}
                                 >
                                   {v.actualDelta >= 0 ? '+' : ''}
-                                  {formatCurrency(v.actualDelta, v.currency, numberFormat)}
+                                  {formatBudgetCurrency(v.actualDelta, v.currency, numberFormat)}
                                   {v.actualDeltaPct !== null
                                     ? ` (${formatSensitiveSignedNumber(v.actualDeltaPct, 1)}%)`
                                     : ''}
                                 </td>
                                 <td className="py-2 font-mono tabular-nums text-ink-muted">
                                   {v.currentBudget !== null
-                                    ? formatCurrency(v.currentBudget, v.currency, numberFormat)
+                                    ? formatBudgetCurrency(v.currentBudget, v.currency, numberFormat)
                                     : 'Unbudgeted'}
                                 </td>
                               </tr>
@@ -1427,8 +1434,8 @@ export function BudgetView() {
                                 >
                                   <p className="font-semibold text-ink">{m.label}</p>
                                   <p className="mt-0.5 font-mono text-ink-muted">
-                                    {formatCurrency(m.actualAmount, m.currency, numberFormat)} /{' '}
-                                    {formatCurrency(m.availableBudget, m.currency, numberFormat)}
+                                    {formatBudgetCurrency(m.actualAmount, m.currency, numberFormat)} /{' '}
+                                    {formatBudgetCurrency(m.availableBudget, m.currency, numberFormat)}
                                   </p>
                                   <p
                                     className={cn(
