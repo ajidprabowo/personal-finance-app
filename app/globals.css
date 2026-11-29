@@ -199,11 +199,6 @@
     max-width: 100%;
   }
 
-  #main-content .recharts-wrapper,
-  #main-content .recharts-surface {
-    max-width: 100%;
-  }
-
   #main-content [role="tablist"],
   #main-content [role="group"][aria-label*="range" i] {
     -webkit-overflow-scrolling: touch;
