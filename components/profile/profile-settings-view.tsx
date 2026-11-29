@@ -34,8 +34,12 @@ import {
   StorageBackupSection,
 } from '@/components/profile/storage-email-about-sections';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { ProfileAvatar } from '@/components/ui/profile-avatar';
 import { Select } from '@/components/ui/select';
+import { useBootstrap } from '@/hooks/use-bootstrap';
 import { useI18n } from '@/hooks/use-i18n';
+import { APP_CONFIG } from '@/lib/config';
 import type { I18nKey } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 
@@ -189,6 +193,7 @@ function resolveSectionFromSnapshot(snapshot: string): SettingsSectionKey {
 
 export function ProfileSettingsView() {
   const { t } = useI18n();
+  const { installation, preferences } = useBootstrap();
   const urlSnapshot = useSyncExternalStore(
     subscribeUrlLocation,
     getClientUrlSnapshot,
@@ -241,6 +246,61 @@ export function ProfileSettingsView() {
           }
         />
 
+        {activeSection === 'all' ? (
+          <Card className="mb-6 overflow-hidden border-brand-primary/20 bg-gradient-to-br from-brand-primary/10 via-surface to-brand-accent/5 p-5 sm:p-6">
+            <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+              <div className="flex min-w-0 items-center gap-4">
+                <ProfileAvatar
+                  name={preferences?.profileName}
+                  avatarUrl={preferences?.profileAvatar}
+                  size="lg"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-medium uppercase tracking-wider text-ink-muted">Local profile</p>
+                  <h2 className="mt-1 truncate text-xl font-semibold tracking-tight text-ink">
+                    {preferences?.profileName?.trim() || 'Your personal workspace'}
+                  </h2>
+                  <p className="mt-1 truncate text-sm text-ink-muted">
+                    {preferences?.profileEmail?.trim() || 'Personal finance data stays in this browser profile.'}
+                  </p>
+                </div>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 xl:min-w-[360px]">
+                <div className="rounded-xl border border-line/80 bg-surface/70 px-3.5 py-3">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">Device workspace</p>
+                  <p className="mt-1 truncate font-mono text-xs font-semibold text-ink">
+                    {installation?.installationId ?? 'Initializing local workspace'}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-line/80 bg-surface/70 px-3.5 py-3">
+                  <p className="text-[11px] font-medium uppercase tracking-wider text-ink-muted">Preferences</p>
+                  <p className="mt-1 text-xs font-semibold text-ink">
+                    {preferences?.baseCurrency ?? APP_CONFIG.defaultCurrency}{' '}
+                    <span className="text-ink-muted">·</span>{' '}
+                    {(preferences?.language ?? APP_CONFIG.defaultLanguage) === 'id'
+                      ? 'Bahasa Indonesia'
+                      : 'English'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={() => handleSelectSection('personal')}>
+                  <User className="h-3.5 w-3.5" aria-hidden="true" />
+                  Profile
+                </Button>
+                <Button variant="outline" size="sm" onClick={() => handleSelectSection('security')}>
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  Privacy
+                </Button>
+                <Button size="sm" onClick={() => handleSelectSection('preferences')}>
+                  <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                  Settings
+                </Button>
+              </div>
+            </div>
+          </Card>
+        ) : null}
+
         {/* Mobile Section Selector */}
         <div className="mb-6 lg:hidden">
           <Select
@@ -257,13 +317,13 @@ export function ProfileSettingsView() {
           <aside className="hidden lg:sticky lg:top-20 lg:block">
             <nav
               aria-label="Profile & Settings Sections"
-              className="space-y-5 rounded-xl border border-line bg-surface p-3"
+              className="space-y-5 rounded-2xl border border-line bg-surface/90 p-3 shadow-sm"
             >
               <button
                 type="button"
                 onClick={() => handleSelectSection('all')}
                 className={cn(
-                  'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-semibold transition-colors',
+                  'flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent',
                   activeSection === 'all'
                     ? 'bg-brand-accent-soft text-brand-accent'
                     : 'text-ink hover:bg-surface-muted'
@@ -287,7 +347,7 @@ export function ProfileSettingsView() {
                         type="button"
                         onClick={() => handleSelectSection(item.key)}
                         className={cn(
-                          'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors',
+                          'flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent',
                           isActive
                             ? 'bg-brand-accent-soft text-brand-accent'
                             : 'text-ink-muted hover:bg-surface-muted hover:text-ink'

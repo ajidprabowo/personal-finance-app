@@ -4,6 +4,7 @@ import React from 'react';
 import { AlertTriangle, FileJson, HardDrive, MailCheck, ShieldCheck } from 'lucide-react';
 import { SettingsItem } from '@/components/ui/settings-item';
 import { SettingsSection } from '@/components/ui/settings-section';
+import { PrivacyModeToggle } from '@/components/layout/privacy-mode-toggle';
 import { useI18n } from '@/hooks/use-i18n';
 
 export function SecurityPrivacySection() {
@@ -15,6 +16,12 @@ export function SecurityPrivacySection() {
       title={t('settings.section.security')}
       description="Transparent disclosure of how your financial data is stored locally and what risks apply."
     >
+      <SettingsItem
+        label="Privacy Mode"
+        description="Hide financial values across summaries, tables, charts, and tooltips. This display preference applies throughout the application."
+        control={<PrivacyModeToggle />}
+      />
+
       <SettingsItem
         label="Local Browser Storage"
         description="All transactions, accounts, holdings, budgets, and preferences live exclusively inside your browser's local database on this device. There is no cloud database or account login."
