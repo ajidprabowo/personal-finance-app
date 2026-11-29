@@ -16,6 +16,7 @@ import { useI18n } from '@/hooks/use-i18n';
 import { useNotifications } from '@/hooks/use-notifications';
 import { APP_CONFIG } from '@/lib/config';
 import { formatCurrency } from '@/lib/currency';
+import { formatPrivacySensitiveText } from '@/lib/privacy-mode';
 import { formatDisplayDate } from '@/lib/dates';
 import {
   createUserAccount,
@@ -27,6 +28,10 @@ import {
   type UserAccountWithBalance,
 } from '@/services/settings.service';
 import type { Account, AccountType } from '@/types/entities';
+
+function formatProfileCurrency(amount: number, currency: string, numberFormat?: Parameters<typeof formatCurrency>[2]): string {
+  return formatPrivacySensitiveText(formatCurrency(amount, currency, numberFormat));
+}
 
 const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   bank: 'Bank Account',
@@ -41,7 +46,7 @@ const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
 type AccountStatusFilter = 'active' | 'archived' | 'all';
 
 export function AccountsManagementSection() {
-  const { preferences } = useBootstrap();
+  const { preferences, privacyModeEnabled } = useBootstrap();
   const { t } = useI18n();
   const { confirm } = useConfirmDialog();
   const { notifySuccess, notifyError } = useNotifications();
@@ -287,7 +292,7 @@ export function AccountsManagementSection() {
                     <span className="font-mono">{acc.currency}</span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">
-                      Opening: {formatCurrency(item.openingBalance, acc.currency, numberFormat)}
+                      Opening: {formatProfileCurrency(item.openingBalance, acc.currency, numberFormat)}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span className="tabular-nums">{item.transactionCount} tx</span>
@@ -307,7 +312,7 @@ export function AccountsManagementSection() {
                       Current Balance
                     </p>
                     <p className="text-sm font-semibold tabular-nums text-ink">
-                      {formatCurrency(item.currentBalance, acc.currency, numberFormat)}
+                      {formatProfileCurrency(item.currentBalance, acc.currency, numberFormat)}
                     </p>
                   </div>
 
@@ -418,7 +423,8 @@ export function AccountsManagementSection() {
 
           <Input
             label={`Opening Balance (${currency})`}
-            type="number"
+            type={privacyModeEnabled ? 'password' : 'number'}
+            inputMode="decimal"
             step="any"
             value={initialBalanceInput}
             onChange={(e) => setInitialBalanceInput(e.target.value)}

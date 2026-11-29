@@ -27,6 +27,7 @@ import { APP_CONFIG } from '@/lib/config';
 import { formatDisplayDate, formatTimestamp } from '@/lib/dates';
 import {
   exportDatabaseBackup,
+  exportTransactionsCsv,
   restoreDatabaseBackup,
   validateBackupJson,
 } from '@/services/backup.service';
@@ -237,6 +238,7 @@ export function StorageBackupSection() {
 
   const [diagnostics, setDiagnostics] = useState<StorageDiagnosticsSnapshot | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
   const [validating, setValidating] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -291,6 +293,26 @@ export function StorageBackupSection() {
       notifyError('Backup export failed', error);
     } finally {
       setExporting(false);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    setExportingCsv(true);
+    try {
+      const { csvString, filename, rowCount } = await exportTransactionsCsv();
+      const url = URL.createObjectURL(new Blob([csvString], { type: 'text/csv;charset=utf-8' }));
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notifySuccess('CSV exported', `Downloaded ${filename} (${rowCount} transactions).`);
+    } catch (error) {
+      notifyError('CSV export failed', error);
+    } finally {
+      setExportingCsv(false);
     }
   };
 
@@ -514,6 +536,17 @@ export function StorageBackupSection() {
                 <span>{validating ? 'Validating...' : 'Import JSON'}</span>
               </label>
             </div>
+          }
+        />
+
+        <SettingsItem
+          label="Transaction Spreadsheet (CSV)"
+          description="Download real local transactions as a spreadsheet. The export contains no Gmail credentials or tokens."
+          control={
+            <Button variant="outline" size="sm" loading={exportingCsv} onClick={() => void handleExportCsv()}>
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Export CSV</span>
+            </Button>
           }
         />
 

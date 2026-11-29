@@ -69,7 +69,7 @@ export function AppHeader() {
     () => false
   );
   const isProfileActive = pathname === '/profile';
-  const isReferencePage = pathname === '/transactions' || pathname === '/analytics' || pathname === '/budget' || pathname === '/investments';
+  const isReferencePage = pathname === '/transactions' || pathname === '/analytics' || pathname === '/budget' || pathname === '/investments' || pathname === '/profile';
 
   const greetingText = useMemo(() => {
     if (!isClient) return '\u00A0';

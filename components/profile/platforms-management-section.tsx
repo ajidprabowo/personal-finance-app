@@ -15,6 +15,7 @@ import { useI18n } from '@/hooks/use-i18n';
 import { useNotifications } from '@/hooks/use-notifications';
 import { APP_CONFIG } from '@/lib/config';
 import { formatCurrency } from '@/lib/currency';
+import { formatPrivacySensitiveText } from '@/lib/privacy-mode';
 import {
   createCustomInvestmentPlatform,
   deleteInvestmentPlatformSafely,
@@ -25,6 +26,10 @@ import {
   type InvestmentPlatformWithDetails,
 } from '@/services/settings.service';
 import type { InvestmentPlatform, PlatformKind } from '@/types/entities';
+
+function formatProfileCurrency(amount: number, currency: string, numberFormat?: Parameters<typeof formatCurrency>[2]): string {
+  return formatPrivacySensitiveText(formatCurrency(amount, currency, numberFormat));
+}
 
 const PLATFORM_KIND_LABELS: Record<PlatformKind, string> = {
   brokerage: 'Brokerage',
@@ -227,7 +232,7 @@ export function PlatformsManagementSection() {
                         <>
                           <span aria-hidden="true">·</span>
                           <span className="tabular-nums">
-                            Cash: {formatCurrency(item.cashBalance, item.cashAccount.currency, numberFormat)}
+                            Cash: {formatProfileCurrency(item.cashBalance, item.cashAccount.currency, numberFormat)}
                           </span>
                         </>
                       ) : null}
@@ -313,7 +318,7 @@ export function PlatformsManagementSection() {
                           <div className="flex items-center gap-3 font-mono tabular-nums text-ink-muted">
                             <span>Qty: {h.quantity}</span>
                             <span className="font-medium text-ink">
-                              {formatCurrency(h.currentMarketValue ?? 0, h.currency, numberFormat)}
+                              {formatProfileCurrency(h.currentMarketValue ?? 0, h.currency, numberFormat)}
                             </span>
                           </div>
                         </div>

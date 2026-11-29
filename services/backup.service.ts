@@ -64,6 +64,56 @@ export async function exportDatabaseBackup(): Promise<{
   };
 }
 
+function csvCell(value: unknown): string {
+  let text = value === null || value === undefined ? '' : String(value);
+  if (/^[=+@\-\t\r]/.test(text)) text = `'${text}`;
+  return `"${text.replaceAll('"', '""')}"`;
+}
+
+/** Export the real local cashflow ledger only; no Gmail connection or credential data is read. */
+export async function exportTransactionsCsv(): Promise<{ csvString: string; filename: string; rowCount: number }> {
+  const db = await ensureDatabaseOpen();
+  const [transactions, accounts, categories, subcategories, preferences] = await db.transaction(
+    'r',
+    [db.transactions, db.accounts, db.categories, db.subcategories, db.preferences],
+    async () => Promise.all([
+      db.transactions.toArray(),
+      db.accounts.toArray(),
+      db.categories.toArray(),
+      db.subcategories.toArray(),
+      db.preferences.toCollection().first(),
+    ])
+  );
+  const accountNames = new Map(accounts.map((row) => [row.id, row.name]));
+  const categoryNames = new Map(categories.map((row) => [row.id, row.name]));
+  const subcategoryNames = new Map(subcategories.map((row) => [row.id, row.name]));
+  const rows = transactions
+    .filter((row) => row.recordOrigin !== 'test' && row.isTestData !== true)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+  const header = ['Date', 'Type', 'Description', 'Amount', 'Currency', 'Account', 'Transfer To', 'Category', 'Subcategory', 'Status', 'Notes'];
+  const lines = [header.map(csvCell).join(',')];
+  for (const row of rows) {
+    lines.push([
+      row.date,
+      row.type,
+      row.description,
+      Number.isFinite(row.amount) ? row.amount : '',
+      row.currency,
+      accountNames.get(row.accountId) ?? row.accountId,
+      row.toAccountId ? accountNames.get(row.toAccountId) ?? row.toAccountId : '',
+      row.categoryId ? categoryNames.get(row.categoryId) ?? '' : '',
+      row.subcategoryId ? subcategoryNames.get(row.subcategoryId) ?? '' : '',
+      row.status,
+      row.notes ?? '',
+    ].map(csvCell).join(','));
+  }
+  return {
+    csvString: `\uFEFF${lines.join('\r\n')}`,
+    filename: `personal-finance-transactions-${todayDateString(preferences?.timezone)}.csv`,
+    rowCount: rows.length,
+  };
+}
+
 export function validateBackupJson(rawText: string): BackupValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];

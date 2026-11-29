@@ -41,7 +41,7 @@ import { useBootstrap } from '@/hooks/use-bootstrap';
 import { useI18n } from '@/hooks/use-i18n';
 import { APP_CONFIG } from '@/lib/config';
 import type { I18nKey } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
+import styles from '@/components/profile/profile-reference.module.css';
 
 export type SettingsSectionKey =
   | 'all'
@@ -217,22 +217,36 @@ export function ProfileSettingsView() {
     }
   };
 
-  const mobileSelectOptions = useMemo(() => {
-    return [
-      { value: 'all', label: t('settings.viewAll') },
-      ...ALL_ITEMS.map((item) => ({
-        value: item.key,
-        label: t(item.labelKey),
-      })),
-    ];
-  }, [t]);
+  const mobileSelectOptions = useMemo(() => [
+    { value: 'all', label: 'All Sections' },
+    { value: 'personal', label: 'Personal Information' },
+    { value: 'security', label: 'Security & Privacy' },
+    { value: 'preferences', label: 'Financial & Regional Preferences' },
+    { value: 'accounts', label: 'Account Management' },
+    { value: 'categories', label: 'Transaction Categories' },
+    { value: 'platforms', label: 'Investment Platforms & Asset Classes' },
+    { value: 'storage', label: 'Storage & Backup' },
+    { value: 'about', label: 'About Application' },
+  ], []);
 
   const showSection = (key: Exclude<SettingsSectionKey, 'all'>): boolean =>
     activeSection === 'all' || activeSection === key;
+  const showRegional = activeSection === 'all' || ['appearance', 'preferences', 'currencyFx'].includes(activeSection);
+  const showInvestmentSetup = activeSection === 'all' || ['platforms', 'assetClasses'].includes(activeSection);
+  const showStorage = activeSection === 'all' || ['email', 'storage'].includes(activeSection);
+  const sectionSelectValue = activeSection === 'all'
+    ? 'all'
+    : ['appearance', 'preferences', 'currencyFx'].includes(activeSection)
+      ? 'preferences'
+      : ['platforms', 'assetClasses'].includes(activeSection)
+        ? 'platforms'
+        : ['email', 'storage'].includes(activeSection)
+          ? 'storage'
+          : activeSection;
 
   return (
     <AppLayout>
-      <PageContainer maxWidth="wide">
+      <PageContainer maxWidth="wide" className={styles.profilePage}>
         <PageHeader
           title={t('page.profile.title')}
           description={t('page.profile.description')}
@@ -301,90 +315,31 @@ export function ProfileSettingsView() {
           </Card>
         ) : null}
 
-        {/* Mobile Section Selector */}
-        <div className="mb-6 lg:hidden">
+        {/* Reference section jump selector */}
+        <div className={styles.sectionSelector}>
           <Select
-            label="Settings Section"
-            aria-label="Select settings section"
-            value={activeSection}
+            aria-label="Navigate settings sections"
+            value={sectionSelectValue}
             onChange={(e) => handleSelectSection(e.target.value as SettingsSectionKey)}
             options={mobileSelectOptions}
           />
         </div>
 
-        <div className="lg:grid lg:grid-cols-[248px_minmax(0,1fr)] lg:items-start lg:gap-8">
-          {/* Desktop Categorized Sidebar */}
-          <aside className="hidden lg:sticky lg:top-20 lg:block">
-            <nav
-              aria-label="Profile & Settings Sections"
-              className="space-y-5 rounded-2xl border border-line bg-surface/90 p-3 shadow-sm"
-            >
-              <button
-                type="button"
-                onClick={() => handleSelectSection('all')}
-                className={cn(
-                  'flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent',
-                  activeSection === 'all'
-                    ? 'bg-brand-accent-soft text-brand-accent'
-                    : 'text-ink hover:bg-surface-muted'
-                )}
-              >
-                <LayoutGrid className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{t('settings.viewAll')}</span>
-              </button>
-
-              {SETTINGS_NAV_GROUPS.map((group) => (
-                <div key={group.groupKey} className="space-y-1">
-                  <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                    {t(group.groupKey)}
-                  </p>
-                  {group.items.map((item) => {
-                    const Icon = item.icon;
-                    const isActive = activeSection === item.key;
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        onClick={() => handleSelectSection(item.key)}
-                        className={cn(
-                          'flex min-h-10 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent',
-                          isActive
-                            ? 'bg-brand-accent-soft text-brand-accent'
-                            : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
-                        )}
-                      >
-                        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span className="truncate">{t(item.labelKey)}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              ))}
-            </nav>
-          </aside>
-
-          {/* Active Sections Content */}
-          <div className="min-w-0 space-y-8">
-            {showSection('personal') ? <PersonalInfoSection /> : null}
-            {showSection('security') ? <SecurityPrivacySection /> : null}
-            {activeSection === 'all' ? (
-              <AppearancePreferencesSection mode="both" />
-            ) : activeSection === 'appearance' ? (
-              <AppearancePreferencesSection mode="appearance" />
-            ) : activeSection === 'preferences' ? (
-              <AppearancePreferencesSection mode="preferences" />
-            ) : null}
-            {showSection('accounts') ? <AccountsManagementSection /> : null}
-            {showSection('categories') ? <CategoriesManagementSection /> : null}
-            {showSection('platforms') ? <PlatformsManagementSection /> : null}
-            {showSection('assetClasses') ? <AssetClassesManagementSection /> : null}
-            {showSection('currencyFx') ? <CurrencyFxSection /> : null}
-            {showSection('email') ? <EmailIntegrationSection /> : null}
-            {showSection('storage') ? <StorageBackupSection /> : null}
-            {showSection('about') ? <AboutAppSection /> : null}
-          </div>
+        <div className={styles.profileSections}>
+          {showSection('personal') ? <div id="section-personal" className={styles.profileGroup}><GroupTitle number="01" title="Personal Information" /><PersonalInfoSection /></div> : null}
+          {showSection('security') ? <div id="section-security" className={styles.profileGroup}><GroupTitle number="02" title="Security & Privacy" /><SecurityPrivacySection /></div> : null}
+          {showRegional ? <div id="section-preferences" className={styles.profileGroup}><GroupTitle number="03" title="Financial & Regional Preferences" /><AppearancePreferencesSection mode="both" /><CurrencyFxSection /></div> : null}
+          {showSection('accounts') ? <div id="section-accounts" className={styles.profileGroup}><GroupTitle number="04" title="Account Management" /><AccountsManagementSection /></div> : null}
+          {showSection('categories') ? <div id="section-categories" className={styles.profileGroup}><GroupTitle number="05" title="Transaction Categories" /><CategoriesManagementSection /></div> : null}
+          {showInvestmentSetup ? <div id="section-platforms" className={styles.profileGroup}><GroupTitle number="06" title="Investment Platforms & Asset Classes" /><PlatformsManagementSection /><AssetClassesManagementSection /></div> : null}
+          {showStorage ? <div id="section-storage" className={styles.profileGroup}><GroupTitle number="07" title="Storage & Backup" /><EmailIntegrationSection /><StorageBackupSection /></div> : null}
+          {showSection('about') ? <div id="section-about" className={styles.profileGroup}><GroupTitle number="08" title="About Application" /><AboutAppSection /></div> : null}
         </div>
       </PageContainer>
     </AppLayout>
   );
+}
+
+function GroupTitle({ number, title }: { number: string; title: string }) {
+  return <div className={styles.groupTitle}><span>{number}</span><h2>{title}</h2></div>;
 }

@@ -20,6 +20,7 @@ import {
 } from '@/services/asset-class.service';
 import {
   exportDatabaseBackup,
+  exportTransactionsCsv,
   restoreDatabaseBackup,
   validateBackupJson,
 } from '@/services/backup.service';
@@ -535,6 +536,17 @@ describe('Stage 7 — Profile & Settings Refinement Engine & v7 Migration', () =
       currency: 'IDR',
       initialBalance: 2_500_000,
     });
+    const foodCategory = (await categoriesRepository.getUserRecords()).find((item) => item.kind === 'expense');
+    assert.ok(foodCategory);
+    await createTransaction({
+      accountId: wallet.id,
+      categoryId: foodCategory.id,
+      type: 'expense',
+      amount: 125_000,
+      currency: 'IDR',
+      date: '2026-11-15',
+      description: 'CSV, grocery check',
+    });
     await updateUserProfile(installationId, {
       profileName: 'Backup Tester',
       profileEmail: 'tester@example.com',
@@ -543,6 +555,11 @@ describe('Stage 7 — Profile & Settings Refinement Engine & v7 Migration', () =
     });
 
     const exported = await exportDatabaseBackup();
+    const csv = await exportTransactionsCsv();
+    assert.equal(csv.rowCount, 1);
+    assert.match(csv.csvString, /"CSV, grocery check"/);
+    assert.match(csv.csvString, /"IDR"/);
+    assert.doesNotMatch(csv.csvString, /refresh.?token|client.?secret/i);
     const prefsAfterExport = (await preferencesRepository.getAll())[0];
     assert.ok(prefsAfterExport?.lastBackupAt);
 
