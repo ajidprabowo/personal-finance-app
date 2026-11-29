@@ -1,0 +1,76 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap');
+
+.shell {
+  --color-primary: #4edea3;
+  --color-primary-hover: #6ffbbe;
+  --color-primary-foreground: #003824;
+  --color-secondary: #7bd0ff;
+  --color-accent: #4edea3;
+  --color-accent-soft: #102c31;
+  --color-background: #0e141b;
+  --color-surface: #1a2027;
+  --color-surface-muted: #252a32;
+  --color-text-primary: #dde3ed;
+  --color-text-secondary: #bbcabf;
+  --color-border: #3c4a42;
+  --color-success: #4edea3;
+  --color-warning: #ffb95f;
+  --color-danger: #ffb4ab;
+  --shadow-card: 0 8px 24px -6px rgb(16 185 129 / 16%);
+  --shadow-float: 0 12px 34px rgb(0 0 0 / 28%);
+
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  color-scheme: dark;
+  font-family: Manrope, Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.content {
+  position: relative;
+  z-index: 1;
+  margin-inline: auto;
+  width: 100%;
+  max-width: 80rem;
+  padding: 0.5rem 1.25rem 2rem;
+}
+
+.ambientGlow {
+  pointer-events: none;
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 50%;
+  height: 15rem;
+  width: min(45rem, 100vw);
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: linear-gradient(to bottom, rgb(78 222 163 / 10%), rgb(123 208 255 / 5%), transparent);
+  filter: blur(3rem);
+}
+
+.materialSymbols {
+  display: inline-block;
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1;
+  white-space: nowrap;
+  direction: ltr;
+  letter-spacing: normal;
+  text-transform: none;
+  font-feature-settings: 'liga';
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+@media (min-width: 640px) {
+  .content {
+    padding: 0.75rem 2.5rem 2.5rem;
+  }
+}

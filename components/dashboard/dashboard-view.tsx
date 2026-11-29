@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -21,6 +21,7 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
+import dashboardReference from '@/components/dashboard/dashboard-reference.module.css';
 import {
   AssetAllocationBreakdownChart,
   ExpenseBreakdownChart,
@@ -55,6 +56,11 @@ import {
 import { normalizeErrorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import {
+  getBudgetModuleSnapshot,
+  subscribeToBudgetChanges,
+  type BudgetModuleSnapshot,
+} from '@/services/budget.service';
+import {
   getDashboardSnapshot,
   subscribeToDashboardChanges,
   type DashboardSnapshot,
@@ -79,44 +85,6 @@ const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   credit_card: 'Card',
   other: 'Other',
 };
-
-const emptySubscribe = () => () => {};
-
-function getGreeting(
-  profileName: string,
-  timezone: string,
-  language: string | undefined,
-  overviewTitle: string
-): string {
-  let hour = 12;
-  try {
-    const hourStr = new Intl.DateTimeFormat('en-GB', {
-      timeZone: timezone,
-      hour: '2-digit',
-      hour12: false,
-    }).format(new Date());
-    const parsed = Number(hourStr);
-    if (Number.isFinite(parsed)) hour = parsed;
-  } catch {
-    hour = new Date().getHours();
-  }
-
-  const timeGreeting =
-    language === 'id'
-      ? hour < 11
-        ? 'Selamat pagi'
-        : hour < 15
-          ? 'Selamat siang'
-          : hour < 18
-            ? 'Selamat sore'
-            : 'Selamat malam'
-      : hour < 12
-        ? 'Good morning'
-        : hour < 17
-          ? 'Good afternoon'
-          : 'Good evening';
-  return profileName ? `${timeGreeting}, ${profileName}` : overviewTitle;
-}
 
 function ComparisonLine({
   absChange,
@@ -162,13 +130,8 @@ function ComparisonLine({
 
 export function DashboardView() {
   const router = useRouter();
-  const isClient = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
   const { preferences, privacyModeEnabled } = useBootstrap();
-  const { language, t } = useI18n();
+  const { t } = useI18n();
   const { notifyError } = useNotifications();
 
   const timezone = preferences?.timezone ?? APP_CONFIG.defaultTimezone;
@@ -191,6 +154,7 @@ export function DashboardView() {
   const [showCashBreakdown, setShowCashBreakdown] = useState<boolean>(false);
 
   const [snapshot, setSnapshot] = useState<DashboardSnapshot | null>(null);
+  const [budgetSnapshot, setBudgetSnapshot] = useState<BudgetModuleSnapshot | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState<number>(0);
@@ -202,7 +166,7 @@ export function DashboardView() {
   const [txCategories, setTxCategories] = useState<Category[]>([]);
 
   const loadDashboard = useCallback(async () => {
-    const [dash, accounts, catRes] = await Promise.all([
+    const [dash, accounts, catRes, budget] = await Promise.all([
       getDashboardSnapshot({
         periodPreset,
         customStart: customStart || null,
@@ -214,9 +178,10 @@ export function DashboardView() {
       }),
       listUserAccounts(),
       listUserCategoriesWithCounts(),
+      getBudgetModuleSnapshot({ recordOrigin: 'user', baseCurrency }).catch(() => null),
     ]);
 
-    return { dash, accounts, categories: catRes.categories };
+    return { dash, accounts, categories: catRes.categories, budget };
   }, [
     periodPreset,
     customStart,
@@ -234,6 +199,7 @@ export function DashboardView() {
         setSnapshot(res.dash);
         setTxAccounts(res.accounts);
         setTxCategories(res.categories);
+        setBudgetSnapshot(res.budget);
         setLoadError(null);
       })
       .catch((err) => {
@@ -258,6 +224,10 @@ export function DashboardView() {
     });
     return unsubscribe;
   }, []);
+
+  useEffect(() =>
+    subscribeToBudgetChanges(() => setReloadTick((tick) => tick + 1)),
+  []);
 
   const triggerManualRefresh = useCallback(() => {
     setReloadTick((t) => t + 1);
@@ -325,30 +295,27 @@ export function DashboardView() {
     };
   }, [snapshot]);
 
+  const flowScale = snapshot
+    ? Math.max(snapshot.metrics.periodIncome, snapshot.metrics.periodExpenses, 1)
+    : 1;
 
-  const greetingTitle = !isClient
-    ? t('page.dashboard.overview')
-    : snapshot
-      ? getGreeting(snapshot.profileName, snapshot.timezone, language, t('page.dashboard.overview'))
-      : getGreeting(preferences?.profileName?.trim() || '', timezone, language, t('page.dashboard.overview'));
 
   return (
     <AppLayout>
-      <PageContainer maxWidth="wide" className="relative isolate">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-0 -z-10 h-72 w-[min(720px,100vw)] -translate-x-1/2 rounded-full bg-gradient-to-br from-brand-accent/10 via-brand-primary/5 to-transparent blur-3xl"
-        />
+      <PageContainer maxWidth="wide" className="!max-w-none !px-0 !py-0">
+        <div className={dashboardReference.shell}>
+        <div aria-hidden="true" className={dashboardReference.ambientGlow} />
+        <div className={dashboardReference.content}>
         {/* ================================================================
             1. DASHBOARD HEADER
         ================================================================ */}
-        <div className="mb-7 flex flex-col justify-between gap-5 border-b border-line/80 pb-6 xl:flex-row xl:items-end">
+        <div className="mb-5 flex flex-col justify-between gap-4 border-b border-line/80 pb-5 xl:flex-row xl:items-end">
           <div className="min-w-0">
-            <p className="mb-1 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-accent">
+            <p className="mb-1 inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-brand-accent shadow-[0_0_12px_rgba(78,222,163,0.15)]">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-accent shadow-[0_0_10px_var(--color-accent)]" aria-hidden="true" />
               Point-in-Time Balances
             </p>
-            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-3xl">{greetingTitle}</h1>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink sm:text-3xl">Dashboard</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-ink-muted">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface/70 px-2.5 py-1 tabular-nums">
                 <Calendar className="h-3.5 w-3.5 text-brand-accent" aria-hidden="true" />
@@ -368,12 +335,13 @@ export function DashboardView() {
             </div>
           </div>
 
-          <div className="flex w-full flex-col items-stretch gap-2 rounded-2xl border border-line bg-surface/75 p-3 shadow-[var(--shadow-card)] sm:flex-row sm:flex-wrap sm:items-end xl:w-auto">
+          <div className="flex w-full flex-col items-stretch gap-2 rounded-2xl border border-line bg-surface-muted/75 p-3 shadow-[var(--shadow-card)] sm:flex-row sm:flex-wrap sm:items-end xl:w-auto">
             <div className="flex min-w-0 flex-wrap items-end gap-2">
               <DateRangeFilter value={periodPreset} startDate={customStart} endDate={customEnd}
                 onPresetChange={setPeriodPreset}
                 onPresetSelect={() => { setTrendIntervalOverride(null); setCashflowIntervalOverride(null); setExpenseCategoryFilter('all'); }}
                 onStartDateChange={setCustomStart} onEndDateChange={setCustomEnd}
+                variant="buttons"
                 className="flex flex-wrap items-end gap-2" />
             </div>
 
@@ -388,7 +356,7 @@ export function DashboardView() {
                 className={cn('h-4 w-4', loading && 'animate-spin')}
                 aria-hidden="true"
               />
-              <span>{t('common.refresh')}</span>
+              <span className="hidden sm:inline">{t('common.refresh')}</span>
             </Button>
           </div>
         </div>
@@ -435,10 +403,10 @@ export function DashboardView() {
         ) : null}
 
         {snapshot ? (
-          <div className="space-y-6">
+          <div className="flex flex-col gap-5">
             {/* Multi-Currency Conversion Disclosure */}
             {snapshot.metrics.excludedCurrencies.length > 0 ? (
-              <Card padding="sm" className="border-status-warning/50 bg-status-warning/10">
+              <Card padding="sm" className="order-0 border-status-warning/50 bg-status-warning/10">
                 <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div className="text-xs text-ink">
                     <p className="font-semibold">
@@ -476,7 +444,7 @@ export function DashboardView() {
             {/* ================================================================
                 2. KEY FINANCIAL METRICS (POINT-IN-TIME VS PERIOD)
             ================================================================ */}
-            <section aria-label="Key Financial Metrics" className="min-w-0 space-y-4">
+            <section aria-label="Key Financial Metrics" className="order-1 min-w-0 space-y-4">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-accent">Overview</p>
@@ -505,9 +473,9 @@ export function DashboardView() {
                 {/* Primary Highlighted Card: Net Worth */}
                 <Card
                   padding="md"
-                  className="relative isolate overflow-hidden border-brand-accent/35 bg-gradient-to-b from-surface-muted via-surface to-surface-muted/60 shadow-[0_16px_40px_-18px_rgba(53,196,178,0.38)] xl:col-span-2"
+                  className="relative isolate overflow-hidden rounded-xl border border-outline-variant/40 bg-gradient-to-b from-surface-muted/90 to-surface/80 shadow-[0_8px_24px_-6px_rgba(16,185,129,0.20)] xl:col-span-2"
                 >
-                  <div className="pointer-events-none absolute -right-12 -top-16 -z-10 h-48 w-48 rounded-full bg-brand-accent/15 blur-3xl" aria-hidden="true" />
+                  <div className="pointer-events-none absolute -right-8 -top-8 -z-10 h-36 w-36 rounded-full bg-brand-accent/10 blur-2xl" aria-hidden="true" />
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-1.5">
                       <p className="text-xs font-medium text-ink-muted">
@@ -520,20 +488,71 @@ export function DashboardView() {
                         <Info className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                     </div>
-                    <span className="rounded-full border border-brand-accent/20 bg-brand-accent/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-brand-accent">
+                    <span className="rounded-full bg-brand-accent/15 px-2.5 py-1 text-[10px] font-semibold text-brand-accent shadow-[0_0_12px_rgba(78,222,163,0.15)]">
                       Point-in-Time
                     </span>
                   </div>
-                  <p className="mt-3 break-words text-3xl font-bold tracking-tight tabular-nums text-ink sm:text-4xl">
+                  <p className="mt-2 break-words text-[26px] font-bold tracking-tight tabular-nums text-ink sm:text-[32px]">
                     {formatCurrency(
                       snapshot.metrics.netWorth,
                       snapshot.baseCurrency,
                       numberFormat
                     )}
                   </p>
-                  <p className="mt-1 text-[11px] text-ink-muted">
-                    Total Eligible Financial Assets (Cash + Investments)
-                  </p>
+                  <p className="mt-1 text-[11px] text-ink-muted">Total eligible financial assets · Cash + Investments</p>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {(
+                        [
+                          { id: 'netWorth', label: 'Net Worth' },
+                          { id: 'availableCash', label: 'Cash' },
+                          { id: 'investmentValue', label: 'Investments' },
+                        ] as const
+                      ).map((series) => (
+                        <button
+                          key={series.id}
+                          type="button"
+                          onClick={() => setTrendSeriesKey(series.id)}
+                          className={cn(
+                            'rounded-full px-2 py-1 text-[10px] font-medium transition-colors',
+                            trendSeriesKey === series.id
+                              ? 'bg-brand-accent/15 text-brand-accent'
+                              : 'text-ink-muted hover:bg-surface-muted hover:text-ink'
+                          )}
+                        >
+                          {series.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="w-24">
+                      <Select
+                        aria-label="Net worth trend interval"
+                        value={trendIntervalOverride ?? snapshot.netWorthTrend.interval}
+                        onChange={(e) => setTrendIntervalOverride(e.target.value as TrendInterval)}
+                        options={INTERVAL_OPTIONS}
+                      />
+                    </div>
+                  </div>
+                  <div className="mt-1 -mb-2">
+                    <NetWorthTrendChart
+                      points={snapshot.netWorthTrend.points}
+                      hasSufficientData={snapshot.netWorthTrend.hasSufficientData}
+                      insufficientReason={snapshot.netWorthTrend.insufficientReason}
+                      seriesKey={trendSeriesKey}
+                      currency={snapshot.baseCurrency}
+                      numberFormat={numberFormat}
+                      dateFormat={dateFormat}
+                      privacyModeEnabled={privacyModeEnabled}
+                      compact
+                    />
+                  </div>
+                  <div className="relative z-10 flex items-center justify-between pt-2 text-[11px] text-ink-muted">
+                    <span className="flex items-center gap-1">
+                      <span className="h-2 w-2 rounded-full bg-brand-accent" aria-hidden="true" />
+                      {snapshot.netWorthTrend.snapshotPointCount} saved · {snapshot.netWorthTrend.reconstructedPointCount} reconstructed
+                    </span>
+                    <span className="text-[10px]">{snapshot.netWorthTrend.interval} trend</span>
+                  </div>
                 </Card>
 
                 {/* Available Cash */}
@@ -630,148 +649,148 @@ export function DashboardView() {
                 </Card>
               </div>
 
-              {/* Row 2: Period-Based Cash Flow Metrics */}
-              <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                <Card padding="md" className="border-status-success/20 bg-gradient-to-br from-status-success/5 to-transparent">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-medium text-ink-muted">
-                      Total Income ({snapshot.baseCurrency})
+              {/* Monthly Flow Summary */}
+              <Card
+                padding="md"
+                className="overflow-hidden rounded-xl border border-outline-variant/40 bg-surface-muted/60"
+              >
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <h2 className="text-base font-semibold text-ink">Cash Flow &amp; Savings</h2>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-brand-accent/10 px-2.5 py-1 text-[11px] font-semibold text-brand-accent">
+                    {snapshot.metrics.savingsRatePct !== null
+                      ? `${formatSensitiveNumber(snapshot.metrics.savingsRatePct, 1)}% Saved`
+                      : 'Savings Rate Unavailable'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-lg bg-canvas/60 p-3">
+                    <div className="mb-1 flex items-center gap-1.5 text-brand-accent">
+                      <ArrowDownLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="text-[11px] font-semibold">Total Inflow</span>
+                    </div>
+                    <p className="text-lg font-semibold tabular-nums text-ink">
+                      {formatCurrency(snapshot.metrics.periodIncome, snapshot.baseCurrency, numberFormat)}
                     </p>
-                    <ArrowDownLeft className="h-4 w-4 text-status-success" aria-hidden="true" />
+                    <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-muted">
+                      <div
+                        className="h-full rounded-full bg-brand-accent transition-[width]"
+                        style={{ width: privacyModeEnabled ? '0%' : `${(snapshot.metrics.periodIncome / flowScale) * 100}%` }}
+                      />
+                    </div>
+                    <ComparisonLine
+                      absChange={snapshot.metrics.comparison.incomeChangeAbs}
+                      pctChange={snapshot.metrics.comparison.incomeChangePct}
+                      currency={snapshot.baseCurrency}
+                      numberFormat={numberFormat}
+                    />
                   </div>
-                  <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums text-status-success">
-                    {formatCurrency(
-                      snapshot.metrics.periodIncome,
-                      snapshot.baseCurrency,
-                      numberFormat
-                    )}
-                  </p>
-                  <ComparisonLine
-                    absChange={snapshot.metrics.comparison.incomeChangeAbs}
-                    pctChange={snapshot.metrics.comparison.incomeChangePct}
-                    currency={snapshot.baseCurrency}
-                    numberFormat={numberFormat}
-                  />
-                </Card>
-
-                <Card padding="md" className="border-status-danger/20 bg-gradient-to-br from-status-danger/5 to-transparent">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-medium text-ink-muted">
-                      Total Expenses ({snapshot.baseCurrency})
+                  <div className="rounded-lg bg-canvas/60 p-3">
+                    <div className="mb-1 flex items-center gap-1.5 text-status-danger">
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="text-[11px] font-semibold">Total Outflow</span>
+                    </div>
+                    <p className="text-lg font-semibold tabular-nums text-ink">
+                      {formatCurrency(snapshot.metrics.periodExpenses, snapshot.baseCurrency, numberFormat)}
                     </p>
-                    <ArrowUpRight className="h-4 w-4 text-status-danger" aria-hidden="true" />
+                    <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-muted">
+                      <div
+                        className="h-full rounded-full bg-status-danger transition-[width]"
+                        style={{ width: privacyModeEnabled ? '0%' : `${(snapshot.metrics.periodExpenses / flowScale) * 100}%` }}
+                      />
+                    </div>
+                    <ComparisonLine
+                      absChange={snapshot.metrics.comparison.expenseChangeAbs}
+                      pctChange={snapshot.metrics.comparison.expenseChangePct}
+                      currency={snapshot.baseCurrency}
+                      numberFormat={numberFormat}
+                      invertPolarity
+                    />
                   </div>
-                  <p className="mt-2 text-xl font-semibold tracking-tight tabular-nums text-status-danger">
-                    {formatCurrency(
-                      snapshot.metrics.periodExpenses,
-                      snapshot.baseCurrency,
-                      numberFormat
-                    )}
-                  </p>
-                  <ComparisonLine
-                    absChange={snapshot.metrics.comparison.expenseChangeAbs}
-                    pctChange={snapshot.metrics.comparison.expenseChangePct}
-                    currency={snapshot.baseCurrency}
-                    numberFormat={numberFormat}
-                    invertPolarity
-                  />
-                </Card>
-
-                <Card padding="md" className="border-brand-accent/20 bg-gradient-to-br from-brand-accent/5 to-transparent">
-                  <div className="flex items-start justify-between gap-2">
-                    <p className="text-xs font-medium text-ink-muted">
-                      Net Cash Flow / Savings ({snapshot.baseCurrency})
-                    </p>
-                    {snapshot.metrics.periodNetCashFlow >= 0 ? (
-                      <TrendingUp className="h-4 w-4 text-status-success" aria-hidden="true" />
-                    ) : (
-                      <TrendingDown className="h-4 w-4 text-status-danger" aria-hidden="true" />
-                    )}
-                  </div>
-                  <p
+                </div>
+                <div className="mt-3 flex items-center justify-between gap-3 rounded-lg bg-surface/70 px-3 py-2.5">
+                  <span className="text-xs text-ink-muted">Net Retained Surplus</span>
+                  <span
                     className={cn(
-                      'mt-2 text-xl font-semibold tracking-tight tabular-nums',
-                      snapshot.metrics.periodNetCashFlow > 0
-                        ? 'text-status-success'
-                        : snapshot.metrics.periodNetCashFlow < 0
-                          ? 'text-status-danger'
-                          : 'text-ink'
+                      'text-base font-semibold tabular-nums',
+                      snapshot.metrics.periodNetCashFlow >= 0 ? 'text-brand-accent' : 'text-status-danger'
                     )}
                   >
                     {snapshot.metrics.periodNetCashFlow > 0 ? '+' : ''}
-                    {formatCurrency(
-                      snapshot.metrics.periodNetCashFlow,
-                      snapshot.baseCurrency,
-                      numberFormat
+                    {formatCurrency(snapshot.metrics.periodNetCashFlow, snapshot.baseCurrency, numberFormat)}
+                  </span>
+                </div>
+              </Card>
+              <Card padding="md" className="border-brand-accent/20 bg-gradient-to-r from-surface-muted/90 via-surface-muted/60 to-surface/80 shadow-[var(--shadow-card)]">
+                <div className="flex items-start gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-accent/15 text-brand-accent shadow-[0_0_12px_rgba(78,222,163,0.20)]">
+                    <Lightbulb className="h-4.5 w-4.5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                      <h2 className="text-sm font-semibold text-ink">Financial Insights</h2>
+                      <span className="rounded bg-status-warning/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-status-warning">
+                        Local Data
+                      </span>
+                    </div>
+                    {snapshot.insights.length === 0 ? (
+                      <p className="text-xs leading-relaxed text-ink-muted">
+                        Insufficient data for deterministic insights in this reporting period.
+                      </p>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {snapshot.insights.slice(0, 2).map((insight) => (
+                          <div key={insight.id}>
+                            <p className="text-xs font-semibold text-ink">
+                              {formatPrivacySensitiveText(insight.title)}
+                            </p>
+                            <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+                              {formatPrivacySensitiveText(insight.description)}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
                     )}
-                  </p>
-                  <p className="mt-1 text-[11px] tabular-nums text-ink-muted">
-                    {snapshot.metrics.savingsRatePct !== null
-                      ? `Savings Rate: ${formatSensitiveNumber(snapshot.metrics.savingsRatePct, 1)}% of income`
-                      : 'Savings Rate unavailable (no income in period)'}
-                  </p>
-                </Card>
+                  </div>
+                </div>
+              </Card>
+            </section>
+
+            {/* Reference Quick Actions mapped to existing application routes */}
+            <section aria-label="Quick Actions" className="order-2 space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold tracking-tight text-ink">Quick Actions</h2>
+                <span className="text-[11px] text-ink-muted">4 shortcuts</span>
+              </div>
+              <div className="grid grid-cols-4 gap-2 sm:gap-3">
+                {[
+                  { href: '/transactions', label: 'Transactions', icon: ArrowLeftRight, tone: 'text-brand-accent' },
+                  { href: '/investments', label: 'Investments', icon: PiggyBank, tone: 'text-brand-secondary' },
+                  { href: '/analytics', label: 'Analytics', icon: TrendingUp, tone: 'text-status-warning' },
+                  { href: '/profile#accounts', label: 'Accounts', icon: Landmark, tone: 'text-brand-accent' },
+                ].map((action) => {
+                  const Icon = action.icon;
+                  return (
+                    <Link
+                      key={action.href}
+                      href={action.href}
+                      className="group flex min-h-[92px] flex-col items-center justify-center gap-2 rounded-xl border border-outline-variant/30 bg-surface-muted/55 px-1.5 py-3 text-center shadow-sm transition-all hover:bg-surface-muted active:scale-[0.98]"
+                    >
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-surface shadow-inner transition-colors group-hover:bg-canvas">
+                        <Icon className={cn('h-5 w-5', action.tone)} aria-hidden="true" />
+                      </span>
+                      <span className="text-[10px] font-semibold leading-tight text-ink sm:text-[11px]">{action.label}</span>
+                    </Link>
+                  );
+                })}
               </div>
             </section>
 
             {/* ================================================================
                 3 & 4. NET WORTH TREND + INCOME VS EXPENSES CHARTS
             ================================================================ */}
-            <div className="grid gap-6 lg:grid-cols-12">
-              <Card padding="md" className="min-w-0 overflow-hidden lg:col-span-6">
-                <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-                  <div>
-                      <h2 className="text-sm font-semibold text-ink">Net Worth Trend</h2>
-                    <p className="text-[11px] text-ink-muted">
-                      Snapshots: {snapshot.netWorthTrend.snapshotPointCount} · Reconstructed:{' '}
-                      {snapshot.netWorthTrend.reconstructedPointCount}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(
-                      [
-                        { id: 'netWorth', label: 'Net Worth' },
-                        { id: 'availableCash', label: 'Cash' },
-                        { id: 'investmentValue', label: 'Investments' },
-                      ] as const
-                    ).map((btn) => (
-                      <button
-                        key={btn.id}
-                        type="button"
-                        onClick={() => setTrendSeriesKey(btn.id)}
-                        className={cn(
-                          'min-h-9 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition-colors',
-                          trendSeriesKey === btn.id
-                            ? 'border-brand-primary bg-brand-primary text-brand-primary-foreground'
-                            : 'border-line bg-surface text-ink-muted hover:bg-surface-muted'
-                        )}
-                      >
-                        {btn.label}
-                      </button>
-                    ))}
-                    <div className="w-28">
-                      <Select
-                        aria-label="Net worth trend interval"
-                        value={trendIntervalOverride ?? snapshot.netWorthTrend.interval}
-                        onChange={(e) => setTrendIntervalOverride(e.target.value as TrendInterval)}
-                        options={INTERVAL_OPTIONS}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <NetWorthTrendChart
-                  points={snapshot.netWorthTrend.points}
-                  hasSufficientData={snapshot.netWorthTrend.hasSufficientData}
-                  insufficientReason={snapshot.netWorthTrend.insufficientReason}
-                  seriesKey={trendSeriesKey}
-                  currency={snapshot.baseCurrency}
-                  numberFormat={numberFormat}
-                  dateFormat={dateFormat}
-                  privacyModeEnabled={privacyModeEnabled}
-                />
-              </Card>
+            <div className="order-8 grid gap-6 lg:grid-cols-12">
 
-              <Card padding="md" className="min-w-0 overflow-hidden lg:col-span-6">
+              <Card padding="md" className="min-w-0 overflow-hidden lg:col-span-12">
                 <div className="mb-3 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
                     <h2 className="text-sm font-semibold text-ink">Income vs Expenses</h2>
@@ -799,11 +818,9 @@ export function DashboardView() {
               </Card>
             </div>
 
-            {/* ================================================================
-                5 & 6. ASSET ALLOCATION + EXPENSE BREAKDOWN
-            ================================================================ */}
-            <div className="grid gap-6 lg:grid-cols-12">
-              <Card padding="md" className="min-w-0 overflow-hidden lg:col-span-6">
+            {/* Asset Allocation and Connected Platforms */}
+            <div className="order-4 grid gap-6 lg:grid-cols-12">
+              <Card padding="md" className="order-0 min-w-0 overflow-hidden lg:col-span-12">
                 <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
                     <h2 className="text-sm font-semibold text-ink">Asset Allocation</h2>
@@ -856,7 +873,7 @@ export function DashboardView() {
                 />
               </Card>
 
-              <Card padding="md" className="min-w-0 overflow-hidden lg:col-span-6">
+              <Card padding="md" className="order-2 min-w-0 overflow-hidden lg:col-span-12">
                 <div className="mb-4 flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                   <div>
                     <h2 className="text-sm font-semibold text-ink">Expense Breakdown</h2>
@@ -890,12 +907,55 @@ export function DashboardView() {
                   privacyModeEnabled={privacyModeEnabled}
                 />
               </Card>
+
+              <Card padding="md" className="order-1 min-w-0 overflow-hidden lg:col-span-6">
+                <div className="mb-4 flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold text-ink">Connected Custodies &amp; Brokers</h2>
+                    <p className="text-[11px] text-ink-muted">Active investment platforms · native balances</p>
+                  </div>
+                  <Link href="/investments" aria-label="Open investment platforms" className="text-brand-accent hover:text-brand-primary">
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </div>
+                {snapshot.investmentOverview.platforms.filter((platform) => !platform.platform.isArchived).length === 0 ? (
+                  <div className="flex min-h-40 items-center justify-center rounded-lg border border-dashed border-line px-5 text-center text-xs text-ink-muted">
+                    Add an investment platform to see its current native-currency balance here.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-line rounded-xl border border-line bg-surface/50">
+                    {snapshot.investmentOverview.platforms
+                      .filter((platform) => !platform.platform.isArchived)
+                      .slice(0, 4)
+                      .map((platform) => (
+                        <Link
+                          key={platform.platform.id}
+                          href="/investments"
+                          className="flex items-center justify-between gap-3 px-3.5 py-3 transition-colors hover:bg-surface-muted/60"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-secondary/15 text-xs font-bold text-brand-secondary">
+                              {platform.platform.name.slice(0, 2).toUpperCase()}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate text-xs font-semibold text-ink">{platform.platform.name}</p>
+                              <p className="mt-0.5 truncate text-[10px] text-ink-muted">{platform.platform.kind.replaceAll('_', ' ')} · {platform.currency}</p>
+                            </div>
+                          </div>
+                          <span className="shrink-0 text-right text-xs font-semibold tabular-nums text-ink">
+                            {formatCurrency(platform.totalPlatformValue, platform.currency, numberFormat)}
+                          </span>
+                        </Link>
+                      ))}
+                  </div>
+                )}
+              </Card>
             </div>
 
             {/* ================================================================
                 7 & 8. INVESTMENT OVERVIEW + ACCOUNT BALANCES
             ================================================================ */}
-            <div className="grid gap-6 lg:grid-cols-12">
+            <div className="order-9 grid gap-6 lg:grid-cols-12">
               {/* Investment Overview */}
               <Card padding="md" className="min-w-0 overflow-hidden lg:col-span-6">
                 <div className="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
@@ -1027,33 +1087,6 @@ export function DashboardView() {
                         )}
                       </div>
 
-                      <div>
-                        <p className="mb-2 text-xs font-semibold text-ink">Platform Distribution</p>
-                        {snapshot.investmentOverview.platforms.filter((p) => !p.platform.isArchived)
-                          .length === 0 ? (
-                          <p className="text-xs text-ink-muted">No active platforms.</p>
-                        ) : (
-                          <div className="divide-y divide-line rounded-lg border border-line">
-                            {snapshot.investmentOverview.platforms
-                              .filter((p) => !p.platform.isArchived)
-                              .slice(0, 4)
-                              .map((p) => (
-                                <div
-                                  key={p.platform.id}
-                                  className="flex items-center justify-between px-3 py-2 text-xs"
-                                >
-                                  <div>
-                                    <p className="font-medium text-ink">{p.platform.name}</p>
-                                    <p className="text-[11px] text-ink-muted">{p.currency}</p>
-                                  </div>
-                                  <span className="font-semibold tabular-nums text-ink">
-                                    {formatCurrency(p.totalPlatformValue, p.currency, numberFormat)}
-                                  </span>
-                                </div>
-                              ))}
-                          </div>
-                        )}
-                      </div>
                     </div>
                   </div>
                 ) : (
@@ -1138,11 +1171,99 @@ export function DashboardView() {
               </Card>
             </div>
 
-            {/* ================================================================
-                9 & 10. RECENT TRANSACTIONS + FINANCIAL INSIGHTS
-            ================================================================ */}
-            <div className="grid gap-6 lg:grid-cols-12">
-              <Card padding="none" className="min-w-0 overflow-hidden lg:col-span-7">
+            {/* Budget preview reuses the existing monthly budget snapshot. */}
+            <Card padding="none" className="order-5 overflow-hidden rounded-xl border border-outline-variant/35 bg-surface-muted/45">
+              <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-accent/15 text-brand-accent">
+                    <Wallet className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="text-sm font-semibold text-ink">Budget Overview</h2>
+                    <p className="text-[11px] text-ink-muted">
+                      {budgetSnapshot?.periodLabel ?? 'Current monthly plan'}
+                    </p>
+                  </div>
+                </div>
+                <Link href="/budget" className="shrink-0">
+                  <Button variant="outline" size="sm">
+                    Manage Caps
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Button>
+                </Link>
+              </div>
+
+              {budgetSnapshot ? (
+                <div className="p-4 sm:p-5">
+                  <div className="mb-4 grid grid-cols-2 gap-3">
+                    <div className="rounded-lg bg-canvas/55 p-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Total Budget</p>
+                      <p className="mt-1 text-sm font-semibold tabular-nums text-ink">
+                        {formatCurrency(budgetSnapshot.summary.totalBudget, budgetSnapshot.baseCurrency, numberFormat)}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-canvas/55 p-3">
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">Actual Spending</p>
+                      <p className="mt-1 text-sm font-semibold tabular-nums text-ink">
+                        {formatCurrency(budgetSnapshot.summary.totalActualBudgetedExpenses, budgetSnapshot.baseCurrency, numberFormat)}
+                      </p>
+                    </div>
+                  </div>
+                  {budgetSnapshot.summary.excludedCurrencies.length > 0 ? (
+                    <p className="mb-3 rounded-lg border border-status-warning/25 bg-status-warning/10 px-3 py-2 text-[11px] text-status-warning">
+                      Some budget currencies are not included in the consolidated total: {budgetSnapshot.summary.excludedCurrencies.join(', ')}.
+                    </p>
+                  ) : null}
+                  {budgetSnapshot.items.length > 0 ? (
+                    <div className="space-y-3">
+                      {budgetSnapshot.items.slice(0, 3).map((item) => {
+                        const statusStyle = item.status === 'over_budget'
+                          ? { label: 'Over Budget', badge: 'bg-status-danger/15 text-status-danger', bar: 'bg-status-danger' }
+                          : item.status === 'near_limit'
+                            ? { label: 'Near Limit', badge: 'bg-status-warning/15 text-status-warning', bar: 'bg-status-warning' }
+                            : { label: 'On Track', badge: 'bg-brand-accent/15 text-brand-accent', bar: 'bg-brand-accent' };
+                        const progressWidth = item.utilizationPct === null
+                          ? 0
+                          : Math.min(100, Math.max(0, item.utilizationPct));
+                        return (
+                          <div key={item.budget.id} className="rounded-lg border border-line/70 bg-surface/50 p-3">
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="min-w-0">
+                                <p className="truncate text-xs font-semibold text-ink">{item.categoryName}</p>
+                                <p className="mt-0.5 text-[11px] tabular-nums text-ink-muted">
+                                  {formatCurrency(item.actualAmount, item.currency, numberFormat)} / {formatCurrency(item.availableBudget, item.currency, numberFormat)}
+                                </p>
+                              </div>
+                              <span className={cn('shrink-0 rounded-full px-2 py-1 text-[9px] font-bold', statusStyle.badge)}>
+                                {statusStyle.label}
+                              </span>
+                            </div>
+                            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-surface-muted">
+                              <div
+                                className={cn('h-full rounded-full transition-[width]', statusStyle.bar)}
+                                style={{ width: privacyModeEnabled ? '0%' : `${progressWidth}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-dashed border-line bg-canvas/40 px-4 py-7 text-center">
+                      <p className="text-xs font-semibold text-ink">No monthly budgets yet</p>
+                      <p className="mt-1 text-[11px] text-ink-muted">Create category limits to track spending against a plan.</p>
+                      <Link href="/budget" className="mt-3 inline-flex text-xs font-semibold text-brand-accent hover:underline">Create a budget</Link>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <p className="px-5 py-8 text-center text-xs text-ink-muted">Budget details are temporarily unavailable.</p>
+              )}
+            </Card>
+
+            {/* Recent Activity */}
+            <div className="order-7 grid gap-6 lg:grid-cols-12">
+              <Card padding="none" className="min-w-0 overflow-hidden lg:col-span-12">
                 <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
                   <div>
                     <h2 className="text-sm font-semibold text-ink">Recent Transactions</h2>
@@ -1233,50 +1354,11 @@ export function DashboardView() {
                 )}
               </Card>
 
-              <Card padding="md" className="min-w-0 lg:col-span-5">
-                <div className="mb-3 flex items-center justify-between">
-                  <div>
-                    <h2 className="text-sm font-semibold text-ink">Financial Insights</h2>
-                    <p className="text-[11px] text-ink-muted">
-                      Deterministic observations derived from local records
-                    </p>
-                  </div>
-                  <Lightbulb className="h-4 w-4 text-brand-accent" aria-hidden="true" />
-                </div>
-
-                {snapshot.insights.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-line bg-surface-muted/40 px-4 py-8 text-center text-xs leading-relaxed text-ink-muted">
-                    Insufficient data for automated insights in this period. Insights will appear as
-                    you log transactions, balances, and investments.
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {snapshot.insights.map((insight) => (
-                      <div
-                        key={insight.id}
-                        className={cn(
-                          'rounded-lg border px-3.5 py-2.5 text-xs',
-                          insight.tone === 'positive'
-                            ? 'border-status-success/30 bg-status-success/5'
-                            : insight.tone === 'warning'
-                              ? 'border-status-warning/40 bg-status-warning/5'
-                              : 'border-line bg-surface-muted/40'
-                        )}
-                      >
-                        <p className="font-semibold text-ink">
-                          {formatPrivacySensitiveText(insight.title)}
-                        </p>
-                        <p className="mt-0.5 leading-relaxed text-ink-muted">
-                          {formatPrivacySensitiveText(insight.description)}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </Card>
             </div>
           </div>
         ) : null}
+        </div>
+        </div>
       </PageContainer>
 
       {/* Detail & Edit Modals for Recent Transactions */}

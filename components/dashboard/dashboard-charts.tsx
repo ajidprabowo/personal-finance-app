@@ -44,15 +44,15 @@ const ALLOCATION_COLORS = [
 
 export type NetWorthSeriesKey = 'netWorth' | 'availableCash' | 'investmentValue';
 
-function PrivacyChartPlaceholder() {
+function PrivacyChartPlaceholder({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="flex h-60 w-full items-center justify-center rounded-xl border border-dashed border-line bg-surface-muted/40 px-5 text-center sm:h-64">
+    <div className={cn('flex w-full items-center justify-center rounded-xl border border-dashed border-line bg-surface-muted/40 px-5 text-center', compact ? 'h-24' : 'h-60 sm:h-64')}>
       <div>
-        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-brand-accent/20 bg-brand-accent/10 text-brand-accent">
+        {!compact ? <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-brand-accent/20 bg-brand-accent/10 text-brand-accent">
           <EyeOff className="h-4 w-4" aria-hidden="true" />
-        </span>
-        <p className="mt-3 text-xs font-semibold text-ink">Chart values are hidden</p>
-        <p className="mt-1 text-[11px] text-ink-muted">Turn off Privacy Mode to view this visualization.</p>
+        </span> : null}
+        <p className={cn('text-xs font-semibold text-ink', !compact && 'mt-3')}>Chart values are hidden</p>
+        {!compact ? <p className="mt-1 text-[11px] text-ink-muted">Turn off Privacy Mode to view this visualization.</p> : null}
       </div>
     </div>
   );
@@ -76,6 +76,7 @@ export function NetWorthTrendChart({
   numberFormat,
   dateFormat,
   privacyModeEnabled = false,
+  compact = false,
 }: {
   points: NetWorthTrendPoint[];
   hasSufficientData: boolean;
@@ -85,41 +86,49 @@ export function NetWorthTrendChart({
   numberFormat: NumberFormatPreference;
   dateFormat: DateFormatPreference;
   privacyModeEnabled?: boolean;
+  compact?: boolean;
 }) {
   if (!hasSufficientData || points.length < 2) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-line bg-surface-muted/40 px-6 text-center text-xs leading-relaxed text-ink-muted">
+      <div className={cn('flex items-center justify-center rounded-lg border border-dashed border-line bg-surface-muted/40 px-6 text-center text-xs leading-relaxed text-ink-muted', compact ? 'h-24' : 'h-64')}>
         {insufficientReason ||
           'Historical Net Worth trend requires at least two valid dated financial checkpoints.'}
       </div>
     );
   }
 
-  if (privacyModeEnabled) return <PrivacyChartPlaceholder />;
+  if (privacyModeEnabled) return <PrivacyChartPlaceholder compact={compact} />;
 
   const meta = SERIES_META[seriesKey];
 
   return (
-    <div className="h-60 w-full min-w-0 sm:h-64">
+    <div className={cn('w-full min-w-0', compact ? 'h-24' : 'h-60 sm:h-64')}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={points} margin={{ top: 10, right: 16, left: 4, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
-          <XAxis
-            dataKey="label"
-            tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}
-            axisLine={false}
-            tickLine={false}
-            tickMargin={8}
-            minTickGap={18}
-            interval="preserveStartEnd"
-          />
-          <YAxis
-            tickFormatter={(v: number) => formatCompactFinancialAxis(v, numberFormat)}
-            tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}
-            axisLine={false}
-            tickLine={false}
-            width={58}
-          />
+        <AreaChart
+          data={points}
+          margin={compact ? { top: 8, right: 2, left: 2, bottom: 2 } : { top: 10, right: 16, left: 4, bottom: 0 }}
+        >
+          {!compact ? <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} /> : null}
+          {!compact ? (
+            <XAxis
+              dataKey="label"
+              tick={{ fontSize: 10, fill: 'var(--color-text-secondary)' }}
+              axisLine={false}
+              tickLine={false}
+              tickMargin={8}
+              minTickGap={18}
+              interval="preserveStartEnd"
+            />
+          ) : null}
+          {!compact ? (
+            <YAxis
+              tickFormatter={(v: number) => formatCompactFinancialAxis(v, numberFormat)}
+              tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}
+              axisLine={false}
+              tickLine={false}
+              width={58}
+            />
+          ) : null}
           <Tooltip
             content={({ active, payload }) => {
               if (!active || !payload || payload.length === 0) return null;
