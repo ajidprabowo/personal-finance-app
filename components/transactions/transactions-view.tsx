@@ -11,8 +11,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
-  CircleArrowDown,
-  CircleArrowUp,
   Landmark,
   Mail,
   Pencil,
@@ -408,13 +406,11 @@ export function TransactionsView() {
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/5 bg-surface-muted/70 text-brand-primary shadow-inner"><Landmark className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" /></div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3">
-                <div className="flex min-w-0 items-center gap-3 rounded-xl border border-white/5 bg-[#0f151c]/90 p-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-brand-primary/20 bg-brand-primary/10 text-brand-primary"><CircleArrowDown className="h-5 w-5" aria-hidden="true" /></span>
-                  <div className="min-w-0"><span className="block truncate text-xs text-ink-muted">Income</span><span className="block truncate text-[15px] font-bold tracking-tight text-brand-primary">{formatPrivacySensitiveText(`+${formatCurrency(summary?.totalIncome ?? 0, summary?.primaryCurrency ?? baseCurrency, numberFormat)}`)}</span></div>
+                <div className="min-w-0 rounded-xl border border-white/5 bg-[#0f151c]/90 p-3">
+                  <span className="block text-xs text-ink-muted">Income</span><span className="mt-1 block whitespace-normal break-words text-[clamp(12px,3.5vw,15px)] font-bold tabular-nums tracking-tight text-brand-primary">{formatPrivacySensitiveText(`+${formatCurrency(summary?.totalIncome ?? 0, summary?.primaryCurrency ?? baseCurrency, numberFormat)}`)}</span>
                 </div>
-                <div className="flex min-w-0 items-center gap-3 rounded-xl border border-white/5 bg-[#0f151c]/90 p-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-status-danger/20 bg-status-danger/10 text-status-danger"><CircleArrowUp className="h-5 w-5" aria-hidden="true" /></span>
-                  <div className="min-w-0"><span className="block truncate text-xs text-ink-muted">Expenses</span><span className="block truncate text-[15px] font-bold tracking-tight text-status-danger">{formatPrivacySensitiveText(`-${formatCurrency(summary?.totalExpenses ?? 0, summary?.primaryCurrency ?? baseCurrency, numberFormat)}`)}</span></div>
+                <div className="min-w-0 rounded-xl border border-white/5 bg-[#0f151c]/90 p-3">
+                  <span className="block text-xs text-ink-muted">Expenses</span><span className="mt-1 block whitespace-normal break-words text-[clamp(12px,3.5vw,15px)] font-bold tabular-nums tracking-tight text-status-danger">{formatPrivacySensitiveText(`-${formatCurrency(summary?.totalExpenses ?? 0, summary?.primaryCurrency ?? baseCurrency, numberFormat)}`)}</span>
                 </div>
               </div>
               <div className="mt-4 space-y-2.5 border-t border-white/5 pt-4">
@@ -425,7 +421,7 @@ export function TransactionsView() {
                       {expenseBreakdown.items.slice(0, 4).map((item, index) => <span key={item.categoryId} className="h-full rounded-full" style={{ width: privacyModeEnabled ? 0 : `${item.percentageOfTotal}%`, backgroundColor: distributionColors[index] }} />)}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-ink-muted">
-                      {expenseBreakdown.items.slice(0, 4).map((item, index) => <span key={item.categoryId} className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: distributionColors[index] }} /><span>{formatPrivacySensitiveText(`${item.categoryName} ${item.percentageOfTotal}%`)}</span></span>)}
+                      {expenseBreakdown.items.slice(0, 4).map((item, index) => <span key={item.categoryId} className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: distributionColors[index] }} /><span>{formatPrivacySensitiveText(`${item.categoryName} ${Math.round(item.percentageOfTotal)}%`)}</span></span>)}
                     </div>
                   </>
                 ) : <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs text-ink-muted">Expense categories will appear here once transactions are recorded.</p>}
