@@ -44,6 +44,32 @@ const ALLOCATION_COLORS = [
 
 export type NetWorthSeriesKey = 'netWorth' | 'availableCash' | 'investmentValue';
 
+function formatIdrAxis(value: number): string {
+  const absValue = Math.abs(value);
+  const formatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
+  if (absValue >= 1_000_000_000) return `Rp${formatter.format(value / 1_000_000_000)} M`;
+  if (absValue >= 1_000_000) return `Rp${formatter.format(value / 1_000_000)} jt`;
+  return `Rp${new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 }).format(value)}`;
+}
+
+function getNetWorthAxis(values: number[]) {
+  const finiteValues = values.filter(Number.isFinite);
+  const dataMin = Math.min(0, ...finiteValues);
+  const dataMax = Math.max(0, ...finiteValues);
+  const range = dataMax - dataMin;
+  if (range === 0) return { domain: [0, 1], ticks: [0, 0.2, 0.4, 0.6, 0.8, 1] };
+  const roughStep = range / 5;
+  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+  const normalized = roughStep / magnitude;
+  const factor = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+  const step = factor * magnitude;
+  const min = Math.floor(dataMin / step) * step;
+  const max = Math.ceil(dataMax / step) * step || step;
+  const ticks: number[] = [];
+  for (let tick = min; tick <= max + step * 0.001 && ticks.length < 8; tick += step) ticks.push(tick);
+  return { domain: [min, max], ticks };
+}
+
 function PrivacyChartPlaceholder({ compact = false }: { compact?: boolean }) {
   return (
     <div className={cn('flex w-full items-center justify-center rounded-xl border border-dashed border-line bg-surface-muted/40 px-5 text-center', compact ? 'h-24' : 'h-60 sm:h-64')}>
@@ -100,15 +126,16 @@ export function NetWorthTrendChart({
   if (privacyModeEnabled) return <PrivacyChartPlaceholder compact={compact} />;
 
   const meta = SERIES_META[seriesKey];
+  const axis = getNetWorthAxis(points.map((point) => point[seriesKey]));
 
   return (
     <div className={cn('w-full min-w-0', compact ? 'h-24' : 'h-60 sm:h-64')}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart
           data={points}
-          margin={compact ? { top: 8, right: 2, left: 2, bottom: 2 } : { top: 10, right: 16, left: 4, bottom: 0 }}
+          margin={compact ? { top: 8, right: 8, left: 8, bottom: 4 } : { top: 10, right: 16, left: 12, bottom: 0 }}
         >
-          {!compact ? <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} /> : null}
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
           {!compact ? (
             <XAxis
               dataKey="label"
@@ -120,15 +147,16 @@ export function NetWorthTrendChart({
               interval="preserveStartEnd"
             />
           ) : null}
-          {!compact ? (
-            <YAxis
-              tickFormatter={(v: number) => formatCompactFinancialAxis(v, numberFormat)}
-              tick={{ fontSize: 11, fill: 'var(--color-text-secondary)' }}
-              axisLine={false}
-              tickLine={false}
-              width={58}
-            />
-          ) : null}
+          <YAxis
+            domain={axis.domain}
+            ticks={axis.ticks}
+            tickFormatter={(value: number) => currency.toUpperCase() === 'IDR' ? formatIdrAxis(value) : formatCompactFinancialAxis(value, numberFormat)}
+            tick={{ fontSize: compact ? 9 : 11, fill: 'var(--color-text-secondary)' }}
+            axisLine={false}
+            tickLine={false}
+            width={compact ? 68 : 84}
+            tickMargin={4}
+          />
           <Tooltip
             content={({ active, payload }) => {
               if (!active || !payload || payload.length === 0) return null;
@@ -141,7 +169,9 @@ export function NetWorthTrendChart({
                     {formatDisplayDate(point.date, dateFormat)}
                   </p>
                   <p className="mt-1 font-mono font-semibold tabular-nums text-ink">
-                    {meta.label}: {formatCurrency(val, currency, numberFormat)}
+                    {meta.label}:{' '}{currency.toUpperCase() === 'IDR'
+                      ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(val)
+                      : formatCurrency(val, currency, numberFormat)}
                   </p>
                   <p className="mt-0.5 text-[11px] text-ink-muted">
                     Source:{' '}
