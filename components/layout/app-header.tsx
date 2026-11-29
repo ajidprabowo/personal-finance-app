@@ -3,7 +3,7 @@
 import React, { useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Landmark } from 'lucide-react';
+import { Landmark, Settings } from 'lucide-react';
 import { PrivacyModeToggle } from '@/components/layout/privacy-mode-toggle';
 import { ProfileAvatar } from '@/components/ui/profile-avatar';
 import { useBootstrap } from '@/hooks/use-bootstrap';
@@ -69,7 +69,7 @@ export function AppHeader() {
     () => false
   );
   const isProfileActive = pathname === '/profile';
-  const isReferencePage = pathname === '/transactions' || pathname === '/analytics' || pathname === '/budget';
+  const isReferencePage = pathname === '/transactions' || pathname === '/analytics' || pathname === '/budget' || pathname === '/investments';
 
   const greetingText = useMemo(() => {
     if (!isClient) return '\u00A0';
@@ -107,6 +107,17 @@ export function AppHeader() {
           </div>
 
           <PrivacyModeToggle reference={isReferencePage} />
+
+          {pathname === '/investments' ? (
+            <Link
+              href="/profile"
+              aria-label="Settings"
+              title="Settings"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/5 bg-[#1a2027]/60 text-[#bbcabf] transition-colors hover:bg-[#1a2027] hover:text-[#4edea3]"
+            >
+              <Settings className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          ) : null}
 
           <Link
             href="/profile"

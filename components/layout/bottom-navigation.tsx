@@ -35,7 +35,7 @@ const NAV_I18N_KEYS: Record<string, I18nKey> = {
 export function BottomNavigation() {
   const pathname = usePathname();
   const { t } = useI18n();
-  const isReferencePage = pathname === '/transactions' || pathname === '/analytics' || pathname === '/budget';
+  const isReferencePage = pathname === '/transactions' || pathname === '/analytics' || pathname === '/budget' || pathname === '/investments';
 
   return (
     <nav

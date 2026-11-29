@@ -65,6 +65,10 @@ const CURRENCY_OPTIONS = [
   { value: 'ETH', label: 'ETH — Ethereum' },
 ];
 
+function formatInvestmentCurrency(amount: number, currency: string, numberFormat?: NumberFormatPreference): string {
+  return formatPrivacySensitiveText(formatCurrency(amount, currency, numberFormat));
+}
+
 const PLATFORM_KIND_OPTIONS: Array<{ value: PlatformKind; label: string }> = [
   { value: 'brokerage', label: 'Stock / Multi-Asset Brokerage' },
   { value: 'mutual_fund', label: 'Mutual Fund / Wealth App' },
@@ -255,7 +259,7 @@ function PoolTransferBody({
             onChange={(e) => setMainAccountId(e.target.value)}
             options={mainAccounts.map((m) => ({
               value: m.account.id,
-              label: `${m.account.name} (${formatCurrency(m.currentBalance, m.account.currency, numberFormat)})`,
+              label: `${m.account.name} (${formatInvestmentCurrency(m.currentBalance, m.account.currency, numberFormat)})`,
             }))}
           />
         ) : null}
@@ -272,7 +276,7 @@ function PoolTransferBody({
           onChange={(e) => setPoolAccountId(e.target.value)}
           options={poolAccounts.map((p) => ({
             value: p.account.id,
-            label: `${p.account.name} (${formatCurrency(p.currentBalance, p.account.currency, numberFormat)})`,
+            label: `${p.account.name} (${formatInvestmentCurrency(p.currentBalance, p.account.currency, numberFormat)})`,
           }))}
         />
 
@@ -283,7 +287,7 @@ function PoolTransferBody({
             onChange={(e) => setPlatformId(e.target.value)}
             options={enabledPlatforms.map((p) => ({
               value: p.platform.id,
-              label: `${p.platform.name} (${formatCurrency(p.cashBalance, p.currency, numberFormat)})`,
+              label: `${p.platform.name} (${formatInvestmentCurrency(p.cashBalance, p.currency, numberFormat)})`,
             }))}
           />
         ) : null}
@@ -789,7 +793,7 @@ function TradeOrIncomeBody({
           }}
           options={enabledPlatforms.map((p) => ({
             value: p.platform.id,
-            label: `${p.platform.name} (${formatCurrency(p.cashBalance, p.currency, numberFormat)})`,
+            label: `${p.platform.name} (${formatInvestmentCurrency(p.cashBalance, p.currency, numberFormat)})`,
           }))}
         />
 
@@ -930,19 +934,19 @@ function TradeOrIncomeBody({
             <div className="flex justify-between">
               <span className="text-ink-muted">Gross Purchase</span>
               <span className="font-medium text-ink">
-                {formatCurrency(preview.res.grossAmount, activeCurrency, numberFormat)}
+                {formatInvestmentCurrency(preview.res.grossAmount, activeCurrency, numberFormat)}
               </span>
             </div>
             <div className="mt-1 flex justify-between">
               <span className="text-ink-muted">Total Cash Outflow (incl. fee)</span>
               <span className="font-semibold text-status-danger">
-                -{formatCurrency(preview.res.totalCashOutflow, activeCurrency, numberFormat)}
+                -{formatInvestmentCurrency(preview.res.totalCashOutflow, activeCurrency, numberFormat)}
               </span>
             </div>
             <div className="mt-1 flex justify-between border-t border-line pt-1.5">
               <span className="text-ink-muted">Projected Avg Cost / Unit</span>
               <span className="font-semibold text-ink">
-                {formatCurrency(preview.res.newAverageCostPerUnit, activeCurrency, numberFormat)}
+                {formatInvestmentCurrency(preview.res.newAverageCostPerUnit, activeCurrency, numberFormat)}
               </span>
             </div>
           </div>
@@ -951,13 +955,13 @@ function TradeOrIncomeBody({
             <div className="flex justify-between">
               <span className="text-ink-muted">Net Cash Proceeds</span>
               <span className="font-semibold text-status-success">
-                +{formatCurrency(preview.res.netProceeds, activeCurrency, numberFormat)}
+                +{formatInvestmentCurrency(preview.res.netProceeds, activeCurrency, numberFormat)}
               </span>
             </div>
             <div className="mt-1 flex justify-between">
               <span className="text-ink-muted">Allocated Cost Basis (Avg Cost)</span>
               <span className="text-ink">
-                {formatCurrency(preview.res.allocatedCostBasis, activeCurrency, numberFormat)}
+                {formatInvestmentCurrency(preview.res.allocatedCostBasis, activeCurrency, numberFormat)}
               </span>
             </div>
             <div className="mt-1 flex justify-between border-t border-line pt-1.5">
@@ -969,7 +973,7 @@ function TradeOrIncomeBody({
                 )}
               >
                 {preview.res.realizedPnl > 0 ? '+' : ''}
-                {formatCurrency(preview.res.realizedPnl, activeCurrency, numberFormat)}
+                {formatInvestmentCurrency(preview.res.realizedPnl, activeCurrency, numberFormat)}
               </span>
             </div>
           </div>
@@ -1054,10 +1058,7 @@ function ValuationUpdateBody({
   const [priceHistory, setPriceHistory] = useState<PortfolioValuation[]>([]);
 
   useEffect(() => {
-    if (!holding) {
-      setPriceHistory([]);
-      return;
-    }
+    if (!holding) return;
     let active = true;
     void listValuationSnapshots({ scope: 'holding', holdingId: holding.holding.id })
       .then((rows) => {
@@ -1122,7 +1123,7 @@ function ValuationUpdateBody({
         <p className="mt-0.5 tabular-nums text-ink-muted">
           Qty: {formatPrivacySensitiveText(formatNumericValue(holding.quantity, holding.quantity % 1 === 0 ? 0 : 4, numberFormat))} ·
           Remaining Cost Basis:{' '}
-          {formatCurrency(holding.remainingCostBasis, holding.holding.currency, numberFormat)}
+          {formatInvestmentCurrency(holding.remainingCostBasis, holding.holding.currency, numberFormat)}
         </p>
       </div>
 
@@ -1198,7 +1199,7 @@ function ValuationUpdateBody({
         />
       ) : null}
 
-      <p className="text-xs text-ink-muted">Each recorded price is saved to this holding's price history.</p>
+      <p className="text-xs text-ink-muted">Each recorded price is saved to this holding&apos;s price history.</p>
 
       <Input
         label="Notes (optional)"
@@ -1218,7 +1219,7 @@ function ValuationUpdateBody({
                   {entry.notes ? <span className="ml-1">· {entry.notes}</span> : null}
                 </span>
                 <span className="shrink-0 tabular-nums text-ink">
-                  {formatCurrency(entry.unitPrice ?? 0, holding.holding.currency, numberFormat)}
+                  {formatInvestmentCurrency(entry.unitPrice ?? 0, holding.holding.currency, numberFormat)}
                 </span>
               </li>
             ))}
@@ -1235,7 +1236,7 @@ function ValuationUpdateBody({
           )}
         >
           {projectedPnl > 0 ? '+' : ''}
-          {formatCurrency(projectedPnl, holding.holding.currency, numberFormat)}
+          {formatInvestmentCurrency(projectedPnl, holding.holding.currency, numberFormat)}
         </span>
       </div>
 
@@ -2076,27 +2077,27 @@ function ActivityDetailBody({
               <div className="flex justify-between px-3.5 py-2.5">
                 <span className="text-ink-muted">Unit Price</span>
                 <span className="tabular-nums text-ink">
-                  {formatCurrency(act.unitPrice, act.currency, numberFormat)}
+                  {formatInvestmentCurrency(act.unitPrice, act.currency, numberFormat)}
                 </span>
               </div>
             ) : null}
             <div className="flex justify-between px-3.5 py-2.5">
               <span className="text-ink-muted">Gross Amount</span>
               <span className="tabular-nums text-ink">
-                {formatCurrency(act.grossAmount, act.currency, numberFormat)}
+                {formatInvestmentCurrency(act.grossAmount, act.currency, numberFormat)}
               </span>
             </div>
             <div className="flex justify-between px-3.5 py-2.5">
               <span className="text-ink-muted">Fee / Tax</span>
               <span className="tabular-nums text-ink">
-                {formatCurrency(act.feeAmount, act.currency, numberFormat)}
+                {formatInvestmentCurrency(act.feeAmount, act.currency, numberFormat)}
               </span>
             </div>
             {act.netAmount !== undefined ? (
               <div className="flex justify-between px-3.5 py-2.5">
                 <span className="text-ink-muted">Net Cash Impact</span>
                 <span className="font-semibold tabular-nums text-ink">
-                  {formatCurrency(act.netAmount, act.currency, numberFormat)}
+                  {formatInvestmentCurrency(act.netAmount, act.currency, numberFormat)}
                 </span>
               </div>
             ) : null}
@@ -2104,7 +2105,7 @@ function ActivityDetailBody({
               <div className="flex justify-between px-3.5 py-2.5">
                 <span className="text-ink-muted">Allocated Cost Basis</span>
                 <span className="tabular-nums text-ink">
-                  {formatCurrency(act.allocatedCostBasis, act.currency, numberFormat)}
+                  {formatInvestmentCurrency(act.allocatedCostBasis, act.currency, numberFormat)}
                 </span>
               </div>
             ) : null}
@@ -2118,7 +2119,7 @@ function ActivityDetailBody({
                   )}
                 >
                   {act.realizedPnl > 0 ? '+' : ''}
-                  {formatCurrency(act.realizedPnl, act.currency, numberFormat)}
+                  {formatInvestmentCurrency(act.realizedPnl, act.currency, numberFormat)}
                 </span>
               </div>
             ) : null}

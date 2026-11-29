@@ -48,9 +48,10 @@ import { useI18n } from '@/hooks/use-i18n';
 import { useNotifications } from '@/hooks/use-notifications';
 import { APP_CONFIG } from '@/lib/config';
 import { formatCurrency, formatNumericValue } from '@/lib/currency';
-import { formatPrivacySensitiveText, formatSensitiveSignedNumber } from '@/lib/privacy-mode';
+import { formatPrivacySensitiveText, formatSensitiveNumber, formatSensitiveSignedNumber } from '@/lib/privacy-mode';
 import { formatDisplayDate, getPeriodDateRange, type ReportingPeriodPreset } from '@/lib/dates';
 import { cn } from '@/lib/utils';
+import styles from '@/components/investments/investment-reference.module.css';
 import {
   deleteValuationSnapshot,
   deleteHolding,
@@ -87,6 +88,8 @@ type InvestmentTabId =
   | 'pool'
   | 'performance';
 
+type PerformanceRange = '1M' | '3M' | '1Y' | 'ALL';
+
 const TABS: Array<{ id: InvestmentTabId; label: string }> = [
   { id: 'overview', label: 'Overview' },
   { id: 'platforms', label: 'Platforms' },
@@ -97,8 +100,12 @@ const TABS: Array<{ id: InvestmentTabId; label: string }> = [
   { id: 'performance', label: 'Performance' },
 ];
 
+function formatInvestmentCurrency(amount: number, currency: string, numberFormat?: Parameters<typeof formatCurrency>[2]): string {
+  return formatPrivacySensitiveText(formatCurrency(amount, currency, numberFormat));
+}
+
 export function InvestmentsView() {
-  const { preferences } = useBootstrap();
+  const { preferences, privacyModeEnabled } = useBootstrap();
   const { t } = useI18n();
   const { confirm } = useConfirmDialog();
   const { notifySuccess, notifyError } = useNotifications();
@@ -112,6 +119,7 @@ export function InvestmentsView() {
   const [selectedCurrencyScope, setSelectedCurrencyScope] = useState<string>('ALL_CONVERTED');
   const [selectedPlatformId, setSelectedPlatformId] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState<number>(0);
+  const [performanceRange, setPerformanceRange] = useState<PerformanceRange>('ALL');
 
   // Core snapshots
   const [loading, setLoading] = useState<boolean>(true);
@@ -352,8 +360,9 @@ export function InvestmentsView() {
 
   const performanceCurrency = useMemo(() => {
     if (selectedCurrencyScope !== 'ALL_CONVERTED') return selectedCurrencyScope;
-    return baseCurrency;
-  }, [selectedCurrencyScope, baseCurrency]);
+    if (overview?.convertedTotals.canConvertAll) return baseCurrency;
+    return overview?.currencies[0] ?? baseCurrency;
+  }, [selectedCurrencyScope, overview, baseCurrency]);
 
   const performancePoints = useMemo(() => {
     if (!performance) return [];
@@ -363,6 +372,15 @@ export function InvestmentsView() {
       cumulativeNetContributions: p.cumulativeNetContributions,
     }));
   }, [performance, performanceCurrency]);
+
+  const filteredPerformancePoints = useMemo(() => {
+    if (performanceRange === 'ALL') return performancePoints;
+    const months = performanceRange === '1M' ? 1 : performanceRange === '3M' ? 3 : 12;
+    const cutoff = new Date();
+    cutoff.setMonth(cutoff.getMonth() - months);
+    const cutoffDate = cutoff.toISOString().slice(0, 10);
+    return performancePoints.filter((point) => point.date >= cutoffDate);
+  }, [performancePoints, performanceRange]);
 
   const allAssetClasses = useMemo(
     () => assetClassList.map((item) => item.assetClass),
@@ -462,7 +480,7 @@ export function InvestmentsView() {
 
   return (
     <AppLayout>
-      <PageContainer maxWidth="wide">
+      <PageContainer maxWidth="wide" className={styles.investmentPage}>
         <PageHeader
           title={t('page.investments.title')}
           description={t('page.investments.description')}
@@ -580,6 +598,35 @@ export function InvestmentsView() {
               </Card>
             ) : null}
 
+            {/* Portfolio value hero: only persisted valuation snapshots are charted. */}
+            <Card padding="md" className="overflow-hidden border-brand-primary/20 bg-gradient-to-br from-[#14252c] via-[#141d26] to-[#14202b]">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[.14em] text-ink-muted">Portfolio Value</p>
+                  <p className="mt-2 text-3xl font-bold tracking-tight tabular-nums text-ink">
+                    {activeOverviewKpis
+                      ? formatInvestmentCurrency(activeOverviewKpis.totalInvestmentValue, activeOverviewKpis.currency, numberFormat)
+                      : '—'}
+                    <span className="ml-2 align-middle text-sm font-semibold text-brand-secondary">{activeOverviewKpis?.currency ?? activeCurrencyCode}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-ink-muted">Investment Pool + platform cash + holdings · Snapshot history only</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex rounded-xl border border-white/10 bg-black/10 p-1" role="group" aria-label="Performance chart range">
+                    {(['1M', '3M', '1Y', 'ALL'] as const).map((range) => (
+                      <button key={range} type="button" aria-pressed={performanceRange === range} onClick={() => setPerformanceRange(range)} className={cn('rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-colors', performanceRange === range ? 'bg-[#4edea3] text-[#062316]' : 'text-ink-muted hover:text-ink')}>
+                        {range}
+                      </button>
+                    ))}
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => setSnapshotModalOpen(true)}>Record Snapshot</Button>
+                </div>
+              </div>
+              <div className="mt-3">
+                <PerformanceHistoryChart data={filteredPerformancePoints} currency={performanceCurrency} numberFormat={numberFormat} dateFormat={dateFormat} privacyModeEnabled={privacyModeEnabled} />
+              </div>
+            </Card>
+
             {/* Primary KPI Cards */}
             {activeOverviewKpis ? (
               <>
@@ -589,7 +636,7 @@ export function InvestmentsView() {
                       Total Investment Value ({activeOverviewKpis.currency})
                     </p>
                     <p className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-ink">
-                      {formatCurrency(
+                      {formatInvestmentCurrency(
                         activeOverviewKpis.totalInvestmentValue,
                         activeOverviewKpis.currency,
                         numberFormat
@@ -599,13 +646,13 @@ export function InvestmentsView() {
                     activeOverviewKpis.platformCashBalance !== null ? (
                       <p className="mt-1 text-[11px] tabular-nums text-ink-muted">
                         Pool:{' '}
-                        {formatCurrency(
+                        {formatInvestmentCurrency(
                           activeOverviewKpis.poolBalance,
                           activeOverviewKpis.currency,
                           numberFormat
                         )}{' '}
                         · Cash:{' '}
-                        {formatCurrency(
+                        {formatInvestmentCurrency(
                           activeOverviewKpis.platformCashBalance,
                           activeOverviewKpis.currency,
                           numberFormat
@@ -621,7 +668,7 @@ export function InvestmentsView() {
                   <Card padding="md" className="border-brand-secondary/20 bg-gradient-to-br from-brand-secondary/5 to-transparent">
                     <p className="text-xs text-ink-muted">Net Contributions</p>
                     <p className="mt-1.5 text-2xl font-semibold tracking-tight tabular-nums text-ink">
-                      {formatCurrency(
+                      {formatInvestmentCurrency(
                         activeOverviewKpis.netContributions,
                         activeOverviewKpis.currency,
                         numberFormat
@@ -630,13 +677,13 @@ export function InvestmentsView() {
                     {activeOverviewKpis.grossContributions !== null ? (
                       <p className="mt-1 text-[11px] tabular-nums text-ink-muted">
                         In:{' '}
-                        {formatCurrency(
+                        {formatInvestmentCurrency(
                           activeOverviewKpis.grossContributions,
                           activeOverviewKpis.currency,
                           numberFormat
                         )}{' '}
                         · Out:{' '}
-                        {formatCurrency(
+                        {formatInvestmentCurrency(
                           activeOverviewKpis.withdrawals ?? 0,
                           activeOverviewKpis.currency,
                           numberFormat
@@ -660,7 +707,7 @@ export function InvestmentsView() {
                       )}
                     >
                       {activeOverviewKpis.unrealizedPnl > 0 ? '+' : ''}
-                      {formatCurrency(
+                      {formatInvestmentCurrency(
                         activeOverviewKpis.unrealizedPnl,
                         activeOverviewKpis.currency,
                         numberFormat
@@ -686,7 +733,7 @@ export function InvestmentsView() {
                       )}
                     >
                       {activeOverviewKpis.realizedPnl > 0 ? '+' : ''}
-                      {formatCurrency(
+                      {formatInvestmentCurrency(
                         activeOverviewKpis.realizedPnl,
                         activeOverviewKpis.currency,
                         numberFormat
@@ -712,7 +759,7 @@ export function InvestmentsView() {
                         )}
                       >
                         {activeOverviewKpis.totalGainLoss > 0 ? '+' : ''}
-                        {formatCurrency(
+                        {formatInvestmentCurrency(
                           activeOverviewKpis.totalGainLoss,
                           activeOverviewKpis.currency,
                           numberFormat
@@ -732,7 +779,7 @@ export function InvestmentsView() {
                         Unified Total Net Worth ({activeOverviewKpis.currency})
                       </span>
                       <p className="mt-0.5 font-semibold tabular-nums text-brand-primary dark:text-brand-secondary">
-                        {formatCurrency(
+                        {formatInvestmentCurrency(
                           activeOverviewKpis.totalNetWorth,
                           activeOverviewKpis.currency,
                           numberFormat
@@ -765,12 +812,12 @@ export function InvestmentsView() {
                         </button>
                       </div>
                       <p className="mt-1 text-base font-semibold tabular-nums text-ink">
-                        {formatCurrency(bucket.totalInvestmentValue, code, numberFormat)}
+                        {formatInvestmentCurrency(bucket.totalInvestmentValue, code, numberFormat)}
                       </p>
                       <p className="mt-0.5 text-[11px] tabular-nums text-ink-muted">
-                        Holdings: {formatCurrency(bucket.holdingsMarketValue, code, numberFormat)} ·
+                        Holdings: {formatInvestmentCurrency(bucket.holdingsMarketValue, code, numberFormat)} ·
                         Cash:{' '}
-                        {formatCurrency(
+                        {formatInvestmentCurrency(
                           bucket.investmentPoolBalance + bucket.platformCashBalance,
                           code,
                           numberFormat
@@ -782,9 +829,28 @@ export function InvestmentsView() {
               </div>
             ) : null}
 
-            {/* Asset Allocation + Performance Chart */}
+            {allocationChartData.length > 0 ? (
+              <Card padding="md" className="border-brand-secondary/20 bg-gradient-to-r from-[#13232c] to-[#141d26]">
+                <div className="flex items-start gap-3">
+                  <div className="mt-0.5 rounded-xl border border-[#7bd0ff]/20 bg-[#7bd0ff]/10 p-2 text-[#7bd0ff]"><PieChartIcon className="h-4 w-4" /></div>
+                  <div>
+                    <h2 className="text-sm font-semibold text-ink">Portfolio Allocation Insight</h2>
+                    <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                      {(() => {
+                        const largest = [...allocationChartData].sort((a, b) => b.percentage - a.percentage)[0];
+                        return largest
+                          ? `${largest.name} is your largest asset class at ${formatSensitiveNumber(largest.percentage, 1)}% of tracked holdings in ${activeCurrencyCode}. This is a descriptive summary of your current allocation.`
+                          : 'Allocation insight is unavailable until holdings have recorded market values.';
+                      })()}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+            ) : null}
+
+            {/* Asset Allocation */}
             <div className="grid gap-6 lg:grid-cols-12">
-              <Card padding="md" className="lg:col-span-6">
+              <Card padding="md" className="lg:col-span-7">
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-ink">Asset Allocation</h2>
                   <button
@@ -799,27 +865,7 @@ export function InvestmentsView() {
                   data={allocationChartData}
                   currency={activeCurrencyCode}
                   numberFormat={numberFormat}
-                />
-              </Card>
-
-              <Card padding="md" className="lg:col-span-6">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="text-sm font-semibold text-ink">
-                    Performance History ({performanceCurrency})
-                  </h2>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setSnapshotModalOpen(true)}
-                  >
-                    Record Snapshot
-                  </Button>
-                </div>
-                <PerformanceHistoryChart
-                  data={performancePoints}
-                  currency={performanceCurrency}
-                  numberFormat={numberFormat}
-                  dateFormat={dateFormat}
+                  privacyModeEnabled={privacyModeEnabled}
                 />
               </Card>
             </div>
@@ -861,12 +907,12 @@ export function InvestmentsView() {
                         </span>
                       </div>
                       <p className="mt-3 text-lg font-semibold tabular-nums text-ink">
-                        {formatCurrency(p.totalPlatformValue, p.currency, numberFormat)}
+                        {formatInvestmentCurrency(p.totalPlatformValue, p.currency, numberFormat)}
                       </p>
                       <div className="mt-1 flex justify-between text-[11px] tabular-nums text-ink-muted">
-                        <span>Cash: {formatCurrency(p.cashBalance, p.currency, numberFormat)}</span>
+                        <span>Cash: {formatInvestmentCurrency(p.cashBalance, p.currency, numberFormat)}</span>
                         <span>
-                          Holdings: {formatCurrency(p.holdingsValue, p.currency, numberFormat)}
+                          Holdings: {formatInvestmentCurrency(p.holdingsValue, p.currency, numberFormat)}
                         </span>
                       </div>
                       {p.missingFxCurrencies.length > 0 ? (
@@ -924,7 +970,7 @@ export function InvestmentsView() {
                           <div className="text-right tabular-nums">
                             <p className="font-semibold text-ink">
                               {h.priceRecorded
-                                ? formatCurrency(h.marketValue, h.holding.currency, numberFormat)
+                                ? formatInvestmentCurrency(h.marketValue, h.holding.currency, numberFormat)
                                 : 'Price Not Recorded'}
                             </p>
                             <p
@@ -938,7 +984,7 @@ export function InvestmentsView() {
                               )}
                             >
                               {h.priceRecorded
-                                ? `${h.unrealizedPnl > 0 ? '+' : ''}${formatCurrency(h.unrealizedPnl, h.holding.currency, numberFormat)}`
+                                ? `${h.unrealizedPnl > 0 ? '+' : ''}${formatInvestmentCurrency(h.unrealizedPnl, h.holding.currency, numberFormat)}`
                                 : 'Price Not Recorded'}
                             </p>
                           </div>
@@ -1015,7 +1061,7 @@ export function InvestmentsView() {
                                   : 'text-ink'
                             )}
                           >
-                            {formatCurrency(
+                            {formatInvestmentCurrency(
                               act.netAmount ?? act.grossAmount,
                               act.currency,
                               numberFormat
@@ -1130,19 +1176,19 @@ export function InvestmentsView() {
                       <div className="flex justify-between">
                         <span className="text-ink-muted">Platform Cash</span>
                         <span className="font-medium text-ink">
-                          {formatCurrency(p.cashBalance, p.currency, numberFormat)}
+                          {formatInvestmentCurrency(p.cashBalance, p.currency, numberFormat)}
                         </span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-ink-muted">Holdings Value</span>
                         <span className="font-medium text-ink">
-                          {formatCurrency(p.holdingsValue, p.currency, numberFormat)}
+                          {formatInvestmentCurrency(p.holdingsValue, p.currency, numberFormat)}
                         </span>
                       </div>
                       <div className="flex justify-between border-t border-line pt-1.5">
                         <span className="font-medium text-ink">Total Platform Value</span>
                         <span className="font-semibold text-brand-primary dark:text-brand-secondary">
-                          {formatCurrency(p.totalPlatformValue, p.currency, numberFormat)}
+                          {formatInvestmentCurrency(p.totalPlatformValue, p.currency, numberFormat)}
                         </span>
                       </div>
                       <div className="flex justify-between">
@@ -1153,8 +1199,8 @@ export function InvestmentsView() {
                           }
                         >
                           {p.unrealizedPnl > 0 ? '+' : ''}
-                          {formatCurrency(p.unrealizedPnl, p.currency, numberFormat)} /{' '}
-                          {formatCurrency(p.realizedPnlTotal, p.currency, numberFormat)}
+                          {formatInvestmentCurrency(p.unrealizedPnl, p.currency, numberFormat)} /{' '}
+                          {formatInvestmentCurrency(p.realizedPnlTotal, p.currency, numberFormat)}
                         </span>
                       </div>
                     </div>
@@ -1419,16 +1465,16 @@ export function InvestmentsView() {
                             ))}
                           </td>
                           <td className="px-3 py-3 text-right tabular-nums text-ink-muted">
-                            {formatCurrency(h.averageCostPerUnit, h.holding.currency, numberFormat)}
+                            {formatInvestmentCurrency(h.averageCostPerUnit, h.holding.currency, numberFormat)}
                           </td>
                           <td className="px-3 py-3 text-right tabular-nums text-ink">
                           {h.priceRecorded && h.currentPrice !== null
-                            ? formatCurrency(h.currentPrice, h.holding.currency, numberFormat)
+                            ? formatInvestmentCurrency(h.currentPrice, h.holding.currency, numberFormat)
                             : 'Price Not Recorded'}
                           </td>
                           <td className="px-3 py-3 text-right font-semibold tabular-nums text-ink">
                             {h.priceRecorded
-                              ? formatCurrency(h.marketValue, h.holding.currency, numberFormat)
+                              ? formatInvestmentCurrency(h.marketValue, h.holding.currency, numberFormat)
                               : 'Price Not Recorded'}
                           </td>
                           <td
@@ -1443,7 +1489,7 @@ export function InvestmentsView() {
                           >
                             <p>
                               {h.priceRecorded
-                                ? `${h.unrealizedPnl > 0 ? '+' : ''}${formatCurrency(h.unrealizedPnl, h.holding.currency, numberFormat)}`
+                                ? `${h.unrealizedPnl > 0 ? '+' : ''}${formatInvestmentCurrency(h.unrealizedPnl, h.holding.currency, numberFormat)}`
                                 : 'Price Not Recorded'}
                             </p>
                             {h.priceRecorded && h.unrealizedPnlPct !== null ? (
@@ -1656,7 +1702,7 @@ export function InvestmentsView() {
                                   )}
                                 >
                                   Realized P/L: {act.realizedPnl > 0 ? '+' : ''}
-                                  {formatCurrency(act.realizedPnl, act.currency, numberFormat)}
+                                  {formatInvestmentCurrency(act.realizedPnl, act.currency, numberFormat)}
                                 </p>
                               ) : null}
                             </td>
@@ -1672,7 +1718,7 @@ export function InvestmentsView() {
                             </td>
                             <td className="px-3 py-3 text-right tabular-nums text-ink-muted">
                               {act.unitPrice !== undefined
-                                ? formatCurrency(act.unitPrice, act.currency, numberFormat)
+                                ? formatInvestmentCurrency(act.unitPrice, act.currency, numberFormat)
                                 : '—'}
                             </td>
                             <td
@@ -1691,7 +1737,7 @@ export function InvestmentsView() {
                               {isOut ? (
                                 <TrendingDown className="mr-1 inline h-3 w-3" aria-hidden="true" />
                               ) : null}
-                              {formatCurrency(
+                              {formatInvestmentCurrency(
                                 act.netAmount ?? act.grossAmount,
                                 act.currency,
                                 numberFormat
@@ -1699,7 +1745,7 @@ export function InvestmentsView() {
                             </td>
                             <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums text-ink-muted">
                               {act.feeAmount > 0
-                                ? formatCurrency(act.feeAmount, act.currency, numberFormat)
+                                ? formatInvestmentCurrency(act.feeAmount, act.currency, numberFormat)
                                 : '—'}
                             </td>
                           </tr>
@@ -1750,31 +1796,31 @@ export function InvestmentsView() {
                     <Wallet className="h-4 w-4 text-ink-muted" aria-hidden="true" />
                   </div>
                   <p className="mt-2 text-2xl font-semibold tabular-nums text-ink">
-                    {formatCurrency(bucket.poolBalance, bucket.currency, numberFormat)}
+                    {formatInvestmentCurrency(bucket.poolBalance, bucket.currency, numberFormat)}
                   </p>
                   <div className="mt-3 space-y-1 border-t border-line pt-2.5 text-xs tabular-nums">
                     <div className="flex justify-between">
                       <span className="text-ink-muted">Gross Contributions</span>
                       <span className="text-ink">
-                        {formatCurrency(bucket.grossContributions, bucket.currency, numberFormat)}
+                        {formatInvestmentCurrency(bucket.grossContributions, bucket.currency, numberFormat)}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-ink-muted">Withdrawals to Main</span>
                       <span className="text-ink">
-                        {formatCurrency(bucket.totalWithdrawals, bucket.currency, numberFormat)}
+                        {formatInvestmentCurrency(bucket.totalWithdrawals, bucket.currency, numberFormat)}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-ink-muted">Net Contributions</span>
                       <span className="font-semibold text-ink">
-                        {formatCurrency(bucket.netContributions, bucket.currency, numberFormat)}
+                        {formatInvestmentCurrency(bucket.netContributions, bucket.currency, numberFormat)}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-ink-muted">Allocated to Platforms</span>
                       <span className="text-ink">
-                        {formatCurrency(
+                        {formatInvestmentCurrency(
                           bucket.totalTransferredToPlatforms,
                           bucket.currency,
                           numberFormat
@@ -1860,7 +1906,7 @@ export function InvestmentsView() {
                           </p>
                         </div>
                         <span className="font-semibold tabular-nums text-ink">
-                          {formatCurrency(act.grossAmount, act.currency, numberFormat)}
+                          {formatInvestmentCurrency(act.grossAmount, act.currency, numberFormat)}
                         </span>
                       </div>
                     );
@@ -1944,11 +1990,11 @@ export function InvestmentsView() {
                           <td className="px-3 py-3 capitalize text-ink">{snap.scope}</td>
                           <td className="px-3 py-3 font-mono text-ink-muted">{snap.currency}</td>
                           <td className="px-3 py-3 text-right font-semibold tabular-nums text-ink">
-                            {formatCurrency(snap.marketValue, snap.currency, numberFormat)}
+                            {formatInvestmentCurrency(snap.marketValue, snap.currency, numberFormat)}
                           </td>
                           <td className="px-3 py-3 text-right tabular-nums text-ink-muted">
                             {snap.costBasis !== undefined
-                              ? formatCurrency(snap.costBasis, snap.currency, numberFormat)
+                              ? formatInvestmentCurrency(snap.costBasis, snap.currency, numberFormat)
                               : '—'}
                           </td>
                           <td className="px-3 py-3 text-ink-muted">{snap.notes || '—'}</td>

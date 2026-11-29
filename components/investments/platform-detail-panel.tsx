@@ -23,6 +23,10 @@ import type {
   NumberFormatPreference,
 } from '@/types/entities';
 
+function formatInvestmentCurrency(amount: number, currency: string, numberFormat?: NumberFormatPreference): string {
+  return formatPrivacySensitiveText(formatCurrency(amount, currency, numberFormat));
+}
+
 export interface PlatformDetailPanelProps {
   platformId: string;
   onBack: () => void;
@@ -131,19 +135,19 @@ export function PlatformDetailPanel({
         <Card padding="md">
           <p className="text-xs text-ink-muted">Platform Cash Balance</p>
           <p className="mt-1.5 text-xl font-semibold tabular-nums text-ink">
-            {formatCurrency(summary.cashBalance, currency, numberFormat)}
+            {formatInvestmentCurrency(summary.cashBalance, currency, numberFormat)}
           </p>
         </Card>
         <Card padding="md">
           <p className="text-xs text-ink-muted">Total Holdings Value</p>
           <p className="mt-1.5 text-xl font-semibold tabular-nums text-ink">
-            {formatCurrency(summary.holdingsValue, currency, numberFormat)}
+            {formatInvestmentCurrency(summary.holdingsValue, currency, numberFormat)}
           </p>
         </Card>
         <Card padding="md">
           <p className="text-xs text-ink-muted">Total Platform Value</p>
           <p className="mt-1.5 text-xl font-semibold tabular-nums text-brand-primary dark:text-brand-secondary">
-            {formatCurrency(summary.totalPlatformValue, currency, numberFormat)}
+            {formatInvestmentCurrency(summary.totalPlatformValue, currency, numberFormat)}
           </p>
         </Card>
         <Card padding="md">
@@ -159,13 +163,13 @@ export function PlatformDetailPanel({
             )}
           >
             {summary.unrealizedPnl > 0 ? '+' : ''}
-            {formatCurrency(summary.unrealizedPnl, currency, numberFormat)}
+            {formatInvestmentCurrency(summary.unrealizedPnl, currency, numberFormat)}
             {summary.unrealizedPnlPct !== null
               ? ` (${formatSensitiveSignedNumber(summary.unrealizedPnlPct, 2)}%)`
               : ''}
           </p>
           <p className="mt-0.5 text-xs tabular-nums text-ink-muted">
-            Realized: {formatCurrency(summary.realizedPnlTotal, currency, numberFormat)}
+            Realized: {formatInvestmentCurrency(summary.realizedPnlTotal, currency, numberFormat)}
           </p>
         </Card>
       </div>
@@ -194,7 +198,7 @@ export function PlatformDetailPanel({
                   </div>
                   <div className="text-right tabular-nums">
                     <p className="font-semibold text-ink">
-                      {formatCurrency(slice.marketValue, currency, numberFormat)}
+                      {formatInvestmentCurrency(slice.marketValue, currency, numberFormat)}
                     </p>
                     <p
                       className={
@@ -202,7 +206,7 @@ export function PlatformDetailPanel({
                       }
                     >
                       {slice.unrealizedPnl > 0 ? '+' : ''}
-                      {formatCurrency(slice.unrealizedPnl, currency, numberFormat)}
+                      {formatInvestmentCurrency(slice.unrealizedPnl, currency, numberFormat)}
                     </p>
                   </div>
                 </div>
@@ -245,14 +249,14 @@ export function PlatformDetailPanel({
                         {formatPrivacySensitiveText(formatNumericValue(h.quantity, h.quantity % 1 === 0 ? 0 : 4, numberFormat))}
                       </td>
                       <td className="px-3 py-3 text-right tabular-nums text-ink-muted">
-                        {formatCurrency(h.averageCostPerUnit, h.holding.currency, numberFormat)}
+                        {formatInvestmentCurrency(h.averageCostPerUnit, h.holding.currency, numberFormat)}
                       </td>
                       <td className="px-3 py-3 text-right font-semibold tabular-nums text-ink">
                         {h.priceRecorded && h.currentPrice !== null
                           ? <>
-                              <p>{formatCurrency(h.currentPrice, h.holding.currency, numberFormat)}</p>
+                              <p>{formatInvestmentCurrency(h.currentPrice, h.holding.currency, numberFormat)}</p>
                               <p className="text-[11px] font-normal text-ink-muted">
-                                {formatCurrency(h.marketValue, h.holding.currency, numberFormat)}
+                                {formatInvestmentCurrency(h.marketValue, h.holding.currency, numberFormat)}
                               </p>
                             </>
                           : 'Price Not Recorded'}
@@ -268,7 +272,7 @@ export function PlatformDetailPanel({
                         )}
                       >
                         {h.priceRecorded
-                          ? `${h.unrealizedPnl > 0 ? '+' : ''}${formatCurrency(h.unrealizedPnl, h.holding.currency, numberFormat)}`
+                          ? `${h.unrealizedPnl > 0 ? '+' : ''}${formatInvestmentCurrency(h.unrealizedPnl, h.holding.currency, numberFormat)}`
                           : 'Price Not Recorded'}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 text-right">
@@ -376,7 +380,7 @@ export function PlatformDetailPanel({
                     >
                       {isGain ? <TrendingUp className="h-3 w-3" aria-hidden="true" /> : null}
                       {isOut ? <TrendingDown className="h-3 w-3" aria-hidden="true" /> : null}
-                      {formatCurrency(
+                      {formatInvestmentCurrency(
                         act.netAmount ?? act.grossAmount,
                         act.currency,
                         numberFormat
@@ -384,7 +388,7 @@ export function PlatformDetailPanel({
                     </p>
                     {act.feeAmount > 0 ? (
                       <p className="text-[11px] text-ink-muted">
-                        Fee: {formatCurrency(act.feeAmount, act.currency, numberFormat)}
+                        Fee: {formatInvestmentCurrency(act.feeAmount, act.currency, numberFormat)}
                       </p>
                     ) : null}
                   </div>

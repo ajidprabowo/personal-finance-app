@@ -15,17 +15,17 @@ import {
 } from 'recharts';
 import { formatCurrency } from '@/lib/currency';
 import { formatDisplayDate } from '@/lib/dates';
-import { formatCompactFinancialAxis, formatSensitiveNumber } from '@/lib/privacy-mode';
+import { formatCompactFinancialAxis, formatPrivacySensitiveText, formatSensitiveNumber } from '@/lib/privacy-mode';
 import type { DateFormatPreference, NumberFormatPreference } from '@/types/entities';
 
 const CHART_COLORS = [
-  '#0f2942',
-  '#0d9488',
-  '#4a6fa5',
-  '#d97706',
-  '#2563eb',
-  '#16a34a',
-  '#7c3aed',
+  '#4edea3',
+  '#7bd0ff',
+  '#ffb95f',
+  '#38bdf8',
+  '#34d399',
+  '#fbbf24',
+  '#a78bfa',
 ];
 
 export interface AllocationChartRow {
@@ -40,10 +40,12 @@ export function AssetAllocationChart({
   data,
   currency,
   numberFormat,
+  privacyModeEnabled = false,
 }: {
   data: AllocationChartRow[];
   currency: string;
   numberFormat: NumberFormatPreference;
+  privacyModeEnabled?: boolean;
 }) {
   const nonZero = data.filter((d) => d.marketValue > 0);
 
@@ -69,13 +71,14 @@ export function AssetAllocationChart({
               innerRadius={52}
               outerRadius={82}
               paddingAngle={2}
+              hide={privacyModeEnabled}
             >
               {nonZero.map((entry, idx) => (
                 <Cell key={entry.id} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
               ))}
             </Pie>
             <Tooltip
-              formatter={(value: unknown) => formatCurrency(Number(value) || 0, currency, numberFormat)}
+              formatter={(value: unknown) => formatPrivacySensitiveText(formatCurrency(Number(value) || 0, currency, numberFormat))}
               contentStyle={{
                 backgroundColor: 'var(--color-surface)',
                 borderColor: 'var(--color-border)',
@@ -104,7 +107,7 @@ export function AssetAllocationChart({
             </div>
             <div className="shrink-0 text-right tabular-nums">
               <p className="font-semibold text-ink">
-                {formatCurrency(row.marketValue, currency, numberFormat)}
+                {formatPrivacySensitiveText(formatCurrency(row.marketValue, currency, numberFormat))}
               </p>
               <p
                 className={
@@ -116,7 +119,7 @@ export function AssetAllocationChart({
                 }
               >
                 P/L: {row.pnl > 0 ? '+' : ''}
-                {formatCurrency(row.pnl, currency, numberFormat)}
+                {formatPrivacySensitiveText(formatCurrency(row.pnl, currency, numberFormat))}
               </p>
             </div>
           </div>
@@ -137,11 +140,13 @@ export function PerformanceHistoryChart({
   currency,
   numberFormat,
   dateFormat,
+  privacyModeEnabled = false,
 }: {
   data: PerformanceChartPoint[];
   currency: string;
   numberFormat: NumberFormatPreference;
   dateFormat: DateFormatPreference;
+  privacyModeEnabled?: boolean;
 }) {
   if (data.length === 0) {
     return (
@@ -175,7 +180,7 @@ export function PerformanceHistoryChart({
           <Tooltip
             labelFormatter={(label: unknown) => formatDisplayDate(String(label ?? ''), dateFormat)}
             formatter={(value: unknown, name: unknown) => [
-              formatCurrency(Number(value) || 0, currency, numberFormat),
+              formatPrivacySensitiveText(formatCurrency(Number(value) || 0, currency, numberFormat)),
               String(name ?? ''),
             ]}
             contentStyle={{
@@ -190,20 +195,22 @@ export function PerformanceHistoryChart({
             type="monotone"
             dataKey="portfolioValue"
             name="Portfolio Value"
-            stroke="#0d9488"
+            stroke="#4edea3"
             strokeWidth={2}
-            fill="#0d9488"
+            fill="#4edea3"
             fillOpacity={0.12}
+            hide={privacyModeEnabled}
           />
           {hasContributions ? (
             <Area
               type="monotone"
               dataKey="cumulativeNetContributions"
               name="Invested Capital"
-              stroke="#4a6fa5"
+              stroke="#7bd0ff"
               strokeWidth={2}
-              fill="#4a6fa5"
+              fill="#7bd0ff"
               fillOpacity={0.08}
+              hide={privacyModeEnabled}
             />
           ) : null}
         </AreaChart>
