@@ -52,6 +52,17 @@ export interface LargestExpenseRecord {
   convertedAmount: number;
 }
 
+export interface DailyExpenseTransaction {
+  id: string;
+  date: string;
+  description: string;
+  merchant: string | null;
+  accountName: string;
+  amount: number;
+  currency: string;
+  convertedAmount: number;
+}
+
 export interface ExpenseAnalyticsResult {
   currency: string;
   totalExpenses: number;
@@ -65,6 +76,7 @@ export interface ExpenseAnalyticsResult {
   trendSeries: ExpenseTrendPoint[];
   monthlySeries: ExpenseTrendPoint[];
   dailySeries: ExpenseTrendPoint[];
+  dailyTransactions: DailyExpenseTransaction[];
   byCategory: ExpenseCategoryBreakdownItem[];
   byAccount: ExpenseAccountBreakdownItem[];
   excludedCurrencies: string[];
@@ -105,6 +117,7 @@ export function computeExpenseAnalytics(params: {
   const bucketMap = new Map<string, { amount: number; count: number }>();
   const monthlyMap = new Map<string, { amount: number; count: number }>();
   const dailyMap = new Map<string, { amount: number; count: number }>();
+  const dailyTransactions: DailyExpenseTransaction[] = [];
   const catMap = new Map<string, { amount: number; count: number }>();
   const accMap = new Map<string, { amount: number; count: number }>();
 
@@ -138,6 +151,16 @@ export function computeExpenseAnalytics(params: {
     d.amount = roundCurrencyAmount(addDecimal(d.amount, converted), baseCurrency);
     d.count += 1;
     dailyMap.set(tx.date, d);
+    dailyTransactions.push({
+      id: tx.id,
+      date: tx.date,
+      description: tx.description,
+      merchant: tx.merchant?.trim() || null,
+      accountName: accountMap.get(tx.accountId)?.name ?? 'Unknown Account',
+      amount: tx.amount,
+      currency: tx.currency.toUpperCase(),
+      convertedAmount: converted,
+    });
 
     const catId = tx.categoryId || 'uncategorized';
     const cat = catMap.get(catId) ?? { amount: 0, count: 0 };
@@ -268,6 +291,7 @@ export function computeExpenseAnalytics(params: {
     trendSeries: toSeries(bucketMap, context.interval),
     monthlySeries: toSeries(monthlyMap, 'monthly'),
     dailySeries: toSeries(dailyMap, 'daily'),
+    dailyTransactions,
     byCategory,
     byAccount,
     excludedCurrencies: Array.from(excludedSet).sort(),

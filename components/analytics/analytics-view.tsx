@@ -328,6 +328,20 @@ export function AnalyticsView() {
   const monthTitle = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' })
     .format(new Date(Date.UTC(calendarYear, calendarMonthNumber - 1, 1)));
   const selectedHeatmapPoint = selectedHeatmapDate ? heatmapByDate.get(selectedHeatmapDate) : null;
+  const selectedDayTransactions = selectedHeatmapDate
+    ? (snapshot?.expenses.dailyTransactions ?? []).filter((tx) => tx.date === selectedHeatmapDate)
+    : [];
+  const todayDate = getTodayInTimezone(preferences?.timezone ?? APP_CONFIG.defaultTimezone);
+  const formatCompactSpending = (amount: number) => {
+    const absoluteAmount = Math.abs(amount);
+    if (absoluteAmount >= 1_000_000) {
+      return `${(absoluteAmount / 1_000_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })}jt`;
+    }
+    if (absoluteAmount >= 1_000) {
+      return `${(absoluteAmount / 1_000).toLocaleString('id-ID', { maximumFractionDigits: 1 })}k`;
+    }
+    return Math.round(absoluteAmount).toLocaleString('id-ID');
+  };
 
   const moveHeatmapMonth = (offset: number) => {
     const nextMonth = new Date(Date.UTC(calendarYear, calendarMonthNumber - 1 + offset, 1));
@@ -531,11 +545,13 @@ export function AnalyticsView() {
                     const inRange = heatmapDateInRange(cell.date);
                     const intensity = point && maxDailySpending > 0 ? Math.max(0.12, point.amount / maxDailySpending) : 0;
                     const selected = selectedHeatmapDate === cell.date;
+                    const isToday = cell.date === todayDate;
                     const ariaLabel = !inRange ? `${cell.date}, outside active date range` : privacyModeEnabled ? `${cell.date}, financial details hidden` : `${cell.date}, spending ${formatCurrency(point?.amount ?? 0, baseCurrency)}`;
-                    return <button key={cell.date} type="button" disabled={!inRange} aria-pressed={selected} aria-label={ariaLabel} onClick={() => setSelectedHeatmapDate(cell.date)} className={cn('relative flex aspect-square min-h-9 items-center justify-center rounded-lg border text-[11px] font-semibold transition-all disabled:cursor-not-allowed disabled:opacity-30', selected ? 'border-brand-primary text-brand-primary ring-1 ring-brand-primary/40' : 'border-white/5 text-ink-muted hover:border-brand-primary/40 hover:text-ink')} style={{ backgroundColor: privacyModeEnabled ? '#1a2027' : point ? `rgba(78,222,163,${0.12 + intensity * 0.62})` : 'rgba(255,255,255,0.025)' }}>{cell.day}</button>;
+                    return <button key={cell.date} type="button" disabled={!inRange} aria-pressed={selected} aria-label={ariaLabel} onClick={() => setSelectedHeatmapDate(cell.date)} className={cn('flex aspect-square min-h-11 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border px-0.5 text-[11px] font-semibold leading-none transition-all disabled:cursor-not-allowed disabled:opacity-30 sm:min-h-12', selected ? 'border-brand-primary text-brand-primary ring-1 ring-brand-primary/40' : isToday ? 'border-[#7bd0ff] text-ink ring-1 ring-[#7bd0ff]/50' : 'border-white/5 text-ink-muted hover:border-brand-primary/40 hover:text-ink')} style={{ backgroundColor: privacyModeEnabled ? '#1a2027' : point ? `rgba(78,222,163,${0.12 + intensity * 0.62})` : 'rgba(255,255,255,0.025)' }}><span>{cell.day}</span>{point && !privacyModeEnabled ? <span className="max-w-full truncate text-[8px] font-medium tabular-nums sm:text-[9px]">{formatCompactSpending(point.amount)}</span> : null}</button>;
                   })}
                 </div>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-muted/50 px-3 py-2.5"><div><p className="text-[10px] text-ink-muted">{selectedHeatmapDate ? formatDisplayDate(selectedHeatmapDate, dateFormat) : 'Select a day'}</p><p className="text-xs font-semibold text-ink">{selectedHeatmapDate ? !heatmapDateInRange(selectedHeatmapDate) ? 'Outside active date range' : selectedHeatmapPoint ? `${selectedHeatmapPoint.transactionCount} expense(s)` : 'No recorded expenses' : 'Daily spending details'}</p></div><strong className="text-sm font-bold tabular-nums text-brand-primary">{selectedHeatmapDate && heatmapDateInRange(selectedHeatmapDate) ? formatCurrency(selectedHeatmapPoint?.amount ?? 0, baseCurrency) : '—'}</strong></div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-muted/50 px-3 py-2.5"><div><p className="text-[10px] text-ink-muted">{selectedHeatmapDate ? formatDisplayDate(selectedHeatmapDate, dateFormat) : 'Select a day'}</p><p className="text-xs font-semibold text-ink">{selectedHeatmapDate ? !heatmapDateInRange(selectedHeatmapDate) ? 'Outside active date range' : selectedHeatmapPoint ? `${selectedHeatmapPoint.transactionCount} expense(s)` : 'No recorded expenses' : 'Daily spending details'}</p></div><strong className="text-sm font-bold tabular-nums text-brand-primary">{privacyModeEnabled ? '••••••' : selectedHeatmapDate && heatmapDateInRange(selectedHeatmapDate) ? formatCurrency(selectedHeatmapPoint?.amount ?? 0, baseCurrency) : '—'}</strong></div>
+                {selectedHeatmapDate && heatmapDateInRange(selectedHeatmapDate) && selectedDayTransactions.length > 0 ? <div className="mt-2 max-h-52 space-y-1.5 overflow-y-auto">{selectedDayTransactions.map((tx) => <div key={tx.id} className="flex items-center justify-between gap-3 rounded-lg bg-surface-muted/35 px-3 py-2"><div className="min-w-0"><p className="truncate text-[11px] font-medium text-ink">{tx.merchant || tx.description}</p><p className="truncate text-[9px] text-ink-muted">{tx.merchant ? `${tx.description} · ` : ''}{tx.accountName}</p></div><span className="shrink-0 text-[10px] font-semibold tabular-nums text-ink">{privacyModeEnabled ? '••••••' : formatCurrency(tx.convertedAmount, baseCurrency)}</span></div>)}</div> : null}
                 <div className="mt-3 flex items-center justify-end gap-1.5 text-[9px] text-ink-muted"><span>Low</span>{[0.12, 0.28, 0.46, 0.64, 0.78].map((opacity) => <span key={opacity} className="h-3 w-3 rounded-sm" style={{ backgroundColor: privacyModeEnabled ? '#1a2027' : `rgba(78,222,163,${opacity})` }} />)}<span>High</span></div>
               </Card>
 
