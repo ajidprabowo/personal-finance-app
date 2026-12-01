@@ -42,7 +42,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('pfa_theme_hint');var d=t==='dark'||((!t||t==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}})();`,
+            __html: `(function(){try{var t=localStorage.getItem('pfa_theme_hint');var d=t==='dark'||((!t||t==='system')&&window.matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.classList.toggle('dark',d);document.documentElement.style.colorScheme=d?'dark':'light';}catch(e){}try{var p=window.performance;var entries=p&&p.getEntriesByType?p.getEntriesByType('navigation'):[];var reload=entries.length?entries[0].type==='reload':!!(p&&p.navigation&&p.navigation.type===1);if(reload&&window.location.pathname!=='/transactions'){document.documentElement.style.visibility='hidden';window.location.replace('/transactions');}}catch(e){}})();`,
           }}
         />
       </head>

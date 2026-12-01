@@ -64,8 +64,8 @@ export function BottomNavigation() {
                   className={cn(
                     'flex h-9 w-12 items-center justify-center rounded-xl transition-all',
                     isActive
-                      ? 'bg-[#4edea3] text-[#003824] shadow-[0_0_14px_rgba(78,222,163,0.25)]'
-                      : 'border border-line bg-surface-muted text-ink group-hover:border-[#4edea3]/40 group-hover:text-[#4edea3]'
+                      ? 'border border-line bg-[#4edea3] text-[#003824] shadow-[0_0_14px_rgba(78,222,163,0.25)]'
+                      : 'text-ink-muted group-hover:text-[#4edea3]'
                   )}
                 >
                   <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={2.1} aria-hidden="true" />
@@ -75,7 +75,7 @@ export function BottomNavigation() {
                   className={cn(
                     'flex h-8 w-10 items-center justify-center rounded-xl transition-colors',
                     isActive
-                      ? 'bg-[#102c31] text-[#4edea3]'
+                      ? 'border border-line bg-[#102c31] text-[#4edea3]'
                       : 'text-ink-muted group-hover:text-ink'
                   )}
                 >
