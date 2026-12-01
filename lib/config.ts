@@ -56,14 +56,6 @@ export const APP_CONFIG = {
   navigationRoutes: [
     {
       order: 1,
-      id: 'transaction',
-      href: '/transactions',
-      label: 'Transaction',
-      title: 'Transactions',
-      description: 'Manage income, expenses, and internal transfers.',
-    },
-    {
-      order: 2,
       id: 'investment',
       href: '/investments',
       label: 'Investment',
@@ -71,12 +63,20 @@ export const APP_CONFIG = {
       description: 'Monitor investment portfolios, platforms, holdings, and performance.',
     },
     {
-      order: 3,
+      order: 2,
       id: 'dashboard',
       href: '/dashboard',
       label: 'Dashboard',
       title: 'Dashboard',
       description: 'Get an overview of your financial position and activities.',
+    },
+    {
+      order: 3,
+      id: 'transaction',
+      href: '/transactions',
+      label: 'Transaction',
+      title: 'Transactions',
+      description: 'Manage income, expenses, and internal transfers.',
     },
     {
       order: 4,
@@ -98,14 +98,6 @@ export const APP_CONFIG = {
   stage2BottomNavOrder: [
     {
       order: 1,
-      id: 'transaction',
-      href: '/transactions',
-      label: 'Transaction',
-      title: 'Transactions',
-      description: 'Manage income, expenses, and internal transfers.',
-    },
-    {
-      order: 2,
       id: 'investment',
       href: '/investments',
       label: 'Investment',
@@ -113,12 +105,20 @@ export const APP_CONFIG = {
       description: 'Monitor investment portfolios, platforms, holdings, and performance.',
     },
     {
-      order: 3,
+      order: 2,
       id: 'dashboard',
       href: '/dashboard',
       label: 'Dashboard',
       title: 'Dashboard',
       description: 'Get an overview of your financial position and activities.',
+    },
+    {
+      order: 3,
+      id: 'transaction',
+      href: '/transactions',
+      label: 'Transaction',
+      title: 'Transactions',
+      description: 'Manage income, expenses, and internal transfers.',
     },
     {
       order: 4,
