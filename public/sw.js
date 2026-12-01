@@ -1,6 +1,6 @@
 /* Local-first app shell worker. Never intercept API, OAuth, or non-GET traffic. */
 const CACHE_PREFIX = 'personal-finance-pwa-';
-const CACHE_NAME = `${CACHE_PREFIX}v1`;
+const CACHE_NAME = `${CACHE_PREFIX}v2`;
 const OFFLINE_URL = '/offline';
 const APP_ROUTES = ['/dashboard', '/transactions', '/investments', '/analytics', '/budget'];
 

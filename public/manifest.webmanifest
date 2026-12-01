@@ -3,7 +3,7 @@
   "name": "Personal Finance App",
   "short_name": "Personal Finance",
   "description": "A privacy-first personal finance workspace stored on this device.",
-  "start_url": "/dashboard",
+  "start_url": "/transactions",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
