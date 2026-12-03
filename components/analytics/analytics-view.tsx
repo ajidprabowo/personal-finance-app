@@ -287,19 +287,7 @@ export function AnalyticsView() {
   const scoredIndicators = (snapshot?.healthIndicators ?? []).filter((indicator) => indicator.status !== 'insufficient');
   const allocationRows = (() => {
     if (!snapshot) return null;
-    const normalizeCategory = (name: string) => name.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    const needsNames = new Set(['transportation', 'food beverage', 'housing', 'internet', 'family']);
-    const wantsNames = new Set(['shopping', 'playing entertainment', 'entertainment', 'subscription']);
-    let needs = 0;
-    let wants = 0;
-    let unclassified = 0;
-    for (const item of snapshot.expenses.byCategory) {
-      const name = normalizeCategory(item.categoryName);
-      if (needsNames.has(name)) needs += item.amount;
-      else if (wantsNames.has(name)) wants += item.amount;
-      else unclassified += item.amount;
-    }
-    const investment = snapshot.investments.periodGrossContributions;
+    const { needs, wants, investment, unclassified } = snapshot.budgetAllocation;
     const total = needs + wants + investment;
     return {
       total,
@@ -559,9 +547,9 @@ export function AnalyticsView() {
               <div className="grid gap-4 lg:grid-cols-2">
                 <Card className="rounded-2xl border-white/5 bg-[#1a2027] p-4 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
                   <div className="mb-3 flex items-center justify-between"><div><span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Budget Allocation Analysis</span><h2 className="text-sm font-semibold text-ink">40 / 30 / 30 Rule</h2></div><span className="rounded-full bg-[#ffb95f]/15 px-2 py-1 text-[9px] font-bold text-[#ffb95f]">Target allocation</span></div>
-                  <div className="space-y-3">{(allocationRows?.rows ?? []).map((item) => <div key={item.label}><div className="mb-1 flex items-center justify-between gap-2 text-[11px]"><span className="font-semibold text-ink">{item.label}</span><span className="text-right text-ink-muted">Target {item.target}% · {item.actual === null ? 'Actual unavailable' : `Actual ${formatPrivacySensitiveText(formatSensitiveNumber(item.actual, 1))}%`}</span></div><div className="relative h-2 overflow-hidden rounded-full bg-surface-muted"><div className="absolute inset-y-0 left-0 rounded-full bg-white/15" style={{ width: `${item.target}%` }} /><div className="relative h-full rounded-full transition-all" style={{ width: privacyModeEnabled || item.actual === null ? '0%' : `${Math.max(0, Math.min(100, item.actual))}%`, backgroundColor: item.color }} /></div><p className="mt-1 text-[10px] text-ink-muted">{privacyModeEnabled ? '••••••' : formatCurrency(item.amount, snapshot.overview.currency, numberFormat)}</p></div>)}</div>
-                  {allocationRows?.unclassified ? <p className="mt-3 rounded-lg border border-status-warning/20 bg-status-warning/5 px-3 py-2 text-[10px] leading-relaxed text-status-warning">Unclassified expenses: {privacyModeEnabled ? '••••••' : formatCurrency(allocationRows.unclassified, snapshot.overview.currency, numberFormat)}. Rename categories in Profile &amp; Settings to match Needs or Wants groups.</p> : null}
-                  <p className="mt-3 text-[10px] leading-relaxed text-ink-muted">Actuals use the selected period. Investment includes recorded contributions only; internal transfers and buys are not counted as new contributions.</p>
+                  {allocationRows && allocationRows.total > 0 ? <div className="space-y-3">{allocationRows.rows.map((item) => <div key={item.label}><div className="mb-1 flex items-center justify-between gap-2 text-[11px]"><span className="font-semibold text-ink">{item.label}</span><span className="text-right text-ink-muted">Target {item.target}% · Actual {privacyModeEnabled ? '••••' : `${formatSensitiveNumber(item.actual ?? 0, 1)}%`}</span></div><div className="relative h-2 overflow-hidden rounded-full bg-surface-muted"><div className="relative h-full rounded-full transition-all" style={{ width: privacyModeEnabled ? '0%' : `${Math.max(0, Math.min(100, item.actual ?? 0))}%`, backgroundColor: item.color }} /></div><p className="mt-1 text-[10px] text-ink-muted">{privacyModeEnabled ? '••••••' : formatCurrency(item.amount, snapshot.overview.currency, numberFormat)}</p></div>)}</div> : <p className="rounded-lg border border-border-subtle bg-surface-muted/40 px-3 py-3 text-[11px] text-ink-muted">No classified allocation activity in this period.</p>}
+                  {allocationRows?.unclassified ? <p className="mt-3 rounded-lg border border-status-warning/20 bg-status-warning/5 px-3 py-2 text-[10px] leading-relaxed text-status-warning">Unclassified expenses: {privacyModeEnabled ? '••••••' : formatCurrency(allocationRows.unclassified, snapshot.overview.currency, numberFormat)}.</p> : null}
+                  <p className="mt-3 text-[10px] leading-relaxed text-ink-muted">Actuals use the selected period. Investment includes funds entering investment accounts and standalone contributions; internal investment transfers and buys are excluded.</p>
                 </Card>
                 <Card className="rounded-2xl border-white/5 bg-[#1a2027] p-4 shadow-[0_8px_28px_rgba(0,0,0,0.35)]">
                   <div className="mb-3"><span className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">Top Merchants</span><h2 className="text-sm font-semibold text-ink">Recurring spend descriptions</h2><p className="mt-1 text-[10px] text-ink-muted">Deterministic recurring candidates from local expense records.</p></div>

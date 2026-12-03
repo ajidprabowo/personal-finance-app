@@ -39,6 +39,7 @@ import {
   computeInvestmentAnalytics,
   type InvestmentAnalyticsResult,
 } from '@/services/investment-analytics.service';
+import { computeBudgetAllocation, type BudgetAllocationResult } from '@/services/analytics-budget-allocation.service';
 import { getInvestmentOverviewSnapshot } from '@/services/investment-summary.service';
 import {
   computeNetWorthAnalytics,
@@ -108,6 +109,7 @@ export interface AnalyticsSnapshot {
   spendingBehavior: SpendingBehaviorResult;
   savings: SavingsAnalyticsResult;
   investments: InvestmentAnalyticsResult;
+  budgetAllocation: BudgetAllocationResult;
   netWorth: NetWorthAnalyticsResult;
   healthIndicators: FinancialHealthIndicator[];
   insights: FinancialInsightItem[];
@@ -598,6 +600,10 @@ export async function getAnalyticsSnapshot(
     manualFxRates,
     context,
   });
+  const budgetAllocation = computeBudgetAllocation({
+    transactions, accounts: sortedAccounts, categories, platforms, activities: investmentActivities,
+    manualFxRates, context,
+  });
 
   const netWorth = computeNetWorthAnalytics({
     accounts: sortedAccounts,
@@ -690,6 +696,7 @@ export async function getAnalyticsSnapshot(
     spendingBehavior,
     savings,
     investments,
+    budgetAllocation,
     netWorth,
     healthIndicators,
     insights,
